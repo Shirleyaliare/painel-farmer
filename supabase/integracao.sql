@@ -53,11 +53,23 @@ create or replace function public.dt(t text) returns date language sql immutable
   select case when coalesce(t,'') ~ '^\d{2}/\d{2}/\d{4}$' then to_date(t, 'DD/MM/YYYY') end
 $$;
 
+-- O sistema envia os arquivos em Windows-1252 (acentos): converte para UTF-8
+create or replace function public.texto_utf8(t text) returns text language plpgsql immutable as $$
+begin
+  return convert_from(textsend(t), 'UTF8');
+exception when others then
+  begin
+    return convert_from(textsend(t), 'WIN1252');
+  exception when others then
+    return convert_from(textsend(t), 'LATIN1');
+  end;
+end $$;
+
 -- CSV separado por ; → uma linha jsonb por registro
 create or replace function public.csv_para_jsonb(conteudo text) returns setof jsonb language plpgsql as $$
 declare linhas text[]; cab text[]; c text[]; i int;
 begin
-  linhas := string_to_array(replace(conteudo, E'\r', ''), E'\n');
+  linhas := string_to_array(replace(public.texto_utf8(conteudo), E'\r', ''), E'\n');
   if coalesce(array_length(linhas, 1), 0) < 2 then return; end if;
   cab := string_to_array(linhas[1], ';');
   for i in 2..array_length(linhas, 1) loop
