@@ -113,7 +113,7 @@ textarea{min-height:90px}
 <header class="top band">
   <div class="in">
     <div><h1>Demandas Farmer</h1><p id="who">Base instalada</p>
-      <button class="lnk hide" id="bEquipe">Equipe e acessos</button><button class="lnk" id="bSair">Sair</button></div>
+      <button class="lnk hide" id="bImp">Importar extratos do sistema</button><button class="lnk hide" id="bEquipe">Equipe e acessos</button><button class="lnk" id="bSair">Sair</button></div>
     <div class="kpis" id="kpis"></div>
   </div>
 </header>
@@ -170,7 +170,7 @@ async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
  if(!data){lmsg('Seu e-mail ainda não foi liberado. Peça acesso à Shirley e tente de novo.');await sb.auth.signOut();return}
  me=data;$('#vLogin').classList.add('hide');$('#vApp').classList.remove('hide');
  $('#who').textContent=`Olá, ${(me.nome||me.email).split(' ')[0]} · ${PAP[me.papel]}`;
- $('#bEquipe').classList.toggle('hide',me.papel!=='admin');$('#novo').classList.toggle('hide',!ed());
+ $('#bEquipe').classList.toggle('hide',me.papel!=='admin');$('#bImp').classList.toggle('hide',!ed());$('#novo').classList.toggle('hide',!ed());
  await load();
  live=sb.channel('painel').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(live.t);live.t=setTimeout(load,400)}).subscribe()}
 
@@ -204,7 +204,7 @@ function panel(d){cur=d;const isNew=!d.id,f=isNew?{}:fl(d),ix=FLOW.indexOf(d.sta
  const reps=R.filter(r=>r.demanda_id===d.id).sort((a,b)=>(b.data+b.criado_em).localeCompare(a.data+a.criado_em));
  const escs=E.filter(e=>e.demanda_id===d.id).sort((a,b)=>b.data.localeCompare(a.data));
  const fld=(k,l,t='text')=>`<label>${l}<input data-k="${k}" type="${t}" value="${esc(d[k]??'')}"${t==='number'?' min="0" step="0.5"':''}${dis}></label>`;
- $('#pan').innerHTML=`<div class="ph"><div><div class="sub">${isNew?'Nova demanda':'Ficha do projeto'}</div><h2>${esc(d.cliente||'Nova demanda')}</h2>${d.atualizado_por?`<div class="sub">Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} por ${esc(nome(d.atualizado_por))}</div>`:''}</div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+ $('#pan').innerHTML=`<div class="ph"><div><div class="sub">${isNew?'Nova demanda':'Ficha do projeto'}</div><h2>${esc(d.cliente||'Nova demanda')}</h2>${d.codigo?`<div class="sub">Sistema: projeto ${esc(d.codigo)}${d.status_sistema?' · '+esc(d.status_sistema):''}${d.golive?' · go-live '+fmt(d.golive):''}${d.sincronizado_em?' · sincronizado em '+new Date(d.sincronizado_em).toLocaleDateString('pt-BR'):''}</div>`:''}${d.atualizado_por?`<div class="sub">Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} por ${esc(nome(d.atualizado_por))}</div>`:''}</div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
  ${d.status==='Pausada'?'<div class="steps"><span class="c">Pausada</span></div>':`<div class="steps">${FLOW.map((s,i)=>`<span class="${i<ix?'d':i===ix?'c':''}">${esc(s)}</span>`).join('')}</div>`}
  <div class="grid">${fld('cliente','Cliente')}${fld('proposta','Proposta')}
  <label>Status<select data-k="status"${dis}>${opts(ST,d.status||'Recebida')}</select></label>${fld('bancada','Bancada responsável')}
@@ -231,6 +231,50 @@ function equipe(){cur={equipe:1};
  <div class="add add3"><input id="me" type="email" placeholder="email@aliare.co" aria-label="E-mail"><input id="mn" placeholder="Nome" aria-label="Nome"><select id="mp" aria-label="Papel"><option value="editor">Editor</option><option value="leitor" selected>Somente leitura</option><option value="admin">Administrador</option></select><button data-a="addm">Liberar</button></div>`;
  $('#ov').classList.add('on')}
 
+
+/* ---------- importação dos extratos do sistema ---------- */
+const GPU={shirleys:'Shirley',rafaels:'Rafael'};
+const AMU={srocha:'Sara',leonardor:'Leonardo',atavares:'Adriano',andresa:'Andresa','diego.lazzari':'Diego'};
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===';'){row.push(f);f=''}else if(c==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}const h=(rows.shift()||[]).map(x=>x.trim());return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()])))}
+const dt=s=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:null};
+const hr=s=>{if(!s)return 0;const[h,m]=String(s).split(':');return Math.round(((+h||0)+(+m||0)/60)*10)/10};
+function mapSt(p){const s=p.status_projeto+' '+p.status_proposta;if(p.data_encerramento||/Encerrad|Conclu/i.test(s))return'Concluída';if(/Especifica/i.test(s))return'Análise de desenvolvimento';if(/Projeto Aprovado|Aberto|Andamento/i.test(s))return'Em execução';return'Recebida'}
+async function readFiles(files){const X={};for(const f of files){const buf=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1252').decode(buf)}
+ const rows=parseCSV(t),h=Object.keys(rows[0]||{});
+ if(h.includes('id_projeto')&&h.includes('descricao_projeto'))X.prj=rows;else if(h.includes('id_alocacao'))X.alo=rows;else if(h.includes('conta')&&h.includes('id_cliente'))X.cli=rows;else if(h.includes('apelido'))X.usu=rows}return X}
+function plan(X){const cli={},usu={},aloBy={},gpBy={};(X.cli||[]).forEach(c=>cli[c.id_cliente]=c);(X.usu||[]).forEach(u=>usu[u.usuario]=u.apelido||u.nome);
+ (X.alo||[]).forEach(a=>{if(!a.id_projeto||a.id_projeto==='0')return;(aloBy[a.id_projeto]=aloBy[a.id_projeto]||new Set()).add(a.usuario);for(const k of[a.usuario_inclusao,a.usuario_aprovador])if(GPU[k])gpBy[a.id_projeto]=GPU[k]});
+ const out=[];for(const p of X.prj||[]){const id=p.id_projeto;if(!id||(p.origem_venda||'').toUpperCase()==='HUNTER')continue;
+  let gp=gpBy[id];for(const k of['id_usuario_respimp','id_usuario_lidimp','id_usuario_gerpro'])if(!gp&&GPU[p[k]])gp=GPU[p[k]];if(!gp)continue;
+  if(/Rejeitad|Inativ|Descart/i.test(p.status_proposta)&&!p.status_projeto)continue;
+  const c=cli[p.id_cliente],cons=[...(aloBy[id]||[])].filter(u=>!GPU[u]).map(u=>usu[u]||u),sp=[p.status_projeto,p.status_proposta].filter(Boolean).join(' / ');
+  const sys={codigo:id,horas_est:hr(p.horas_comercializadas),horas_cons:hr(p.horas_executadas),status_sistema:sp||null,golive:dt(p.data_golive),prazo_produto:dt(p.data_entrega_produto),bancada:p.bancada||null,sincronizado_em:new Date().toISOString()};
+  if(cons.length){sys.consultoria=true;sys.consultor=cons.join(', ')}
+  const ex=D.find(d=>d.codigo===id),nomeCli=c?.descricao||p.logomarca||'Cliente '+p.id_cliente;
+  const ins={...sys,cliente:nomeCli,proposta:id+' · '+p.descricao_projeto,entrada:dt(p.data_aprovacao_proposta)||dt(p.data_inclusao_proposta),prazo:dt(p.data_previsao_implantacao)||dt(p.data_golive),status:mapSt(p),gp,gerente:AMU[c?.conta]||null,dev:hr(p.horas_estimadas_produto)>0||!!p.data_entrega_produto};
+  out.push({id,ex,row:ex?sys:ins,label:nomeCli+' · '+id+' · '+p.descricao_projeto,gp,sp})}
+ return out}
+let IMP=[];
+function importar(){cur={imp:1};IMP=[];
+ $('#pan').innerHTML=`<div class="ph"><div><div class="sub">Atualização automática</div><h2>Importar extratos do sistema</h2></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+ <p>Baixe no sistema de chamados os extratos de <b>Projetos</b> e <b>Alocações</b>. Se quiser os nomes completos de clientes e consultores, baixe também <b>Clientes</b> e <b>Usuários</b>. Depois selecione todos os arquivos aqui de uma vez.</p>
+ <p class="sub">Projetos novos entram no painel. Nos que já existem, eu atualizo só horas, consultores, status do sistema e datas de produto e go-live. O status e o prazo que você definiu não são alterados.</p>
+ <input type="file" id="impf" accept=".csv,text/csv" multiple aria-label="Arquivos de extrato"><div id="impr" style="margin-top:16px"></div>`;
+ $('#ov').classList.add('on')}
+async function impFiles(files){const X=await readFiles(files);const r=$('#impr');
+ if(!X.prj){r.innerHTML='<div class="msg">Não encontrei o extrato de <b>Projetos</b> entre os arquivos. Selecione-o junto com os outros.</div>';return}
+ IMP=plan(X);const nv=IMP.filter(x=>!x.ex).length;
+ if(!IMP.length){r.innerHTML=`<div class="msg">Li ${X.prj.length} projetos, mas nenhum é da Shirley ou do Rafael (carteira Farmer).${X.alo?'':' Inclua também o extrato de <b>Alocações</b>: é por ele que eu identifico os seus projetos.'}</div>`;return}
+ r.innerHTML=`<div class="msg">Encontrei <b>${IMP.length}</b> projetos de vocês: <b>${nv}</b> novos e <b>${IMP.length-nv}</b> para atualizar.${X.alo?'':' (Sem o extrato de Alocações, os consultores não serão preenchidos.)'}</div>
+ <div style="margin:12px 0"><button class="mini" data-a="impall">Marcar/desmarcar todos</button></div>
+ ${IMP.map((x,i)=>`<label class="ent" style="display:flex;gap:10px;align-items:start;cursor:pointer"><input type="checkbox" data-imp="${i}" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>${esc(x.label)}</b><br><span class="sub">${x.ex?'Atualizar':'Novo'} · GP ${esc(x.gp)}${x.sp?' · '+esc(x.sp):''} · ${x.row.horas_cons} / ${x.row.horas_est} h</span></span></label>`).join('')}
+ <div class="acts"><button class="pri" data-a="doimp">Importar selecionados</button></div>`}
+async function doImp(b){const sel=[...document.querySelectorAll('[data-imp]:checked')].map(i=>IMP[+i.dataset.imp]);if(!sel.length){toast('Nenhum projeto selecionado');return}
+ b.disabled=true;b.textContent='Importando…';let okN=0,err=[];
+ for(const x of sel){const row={...x.row,atualizado_em:new Date().toISOString(),atualizado_por:me.email};const r=x.ex?await sb.from('demandas').update(row).eq('id',x.ex.id):await sb.from('demandas').insert(row);if(r.error)err.push(x.id+': '+r.error.message);else okN++}
+ await load();$('#impr').innerHTML=`<div class="msg">${okN} projetos importados ou atualizados.${err.length?'<br>Erros: '+err.map(esc).join('<br>'):''}</div>`;toast(okN+' projetos atualizados')}
+
 const close=()=>{$('#ov').classList.remove('on');cur=null};
 function form(){const o={};document.querySelectorAll('#pan [data-k]').forEach(i=>{const k=i.dataset.k;o[k]=i.type==='checkbox'?i.checked:i.type==='number'?(+i.value||0):(i.value.trim()||null)});return o}
 const ok=(r,t)=>{if(r.error){toast('Não foi possível salvar: '+r.error.message);return false}if(t)toast(t);return true};
@@ -242,10 +286,13 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(b.classList.contains('row')){const d=D.find(x=>x.id===b.dataset.id);if(d)panel(d);return}
  if(b.id==='novo'){panel({status:'Recebida',entrada:today(),gp:'Shirley'});return}
  if(b.id==='bEquipe'){equipe();return}
+ if(b.id==='bImp'){importar();return}
  if(b.dataset.delmov){if(ok(await sb.from('movimentos').delete().eq('id',b.dataset.delmov),'Movimento removido'))load();return}
  if(b.dataset.delm){if(b.dataset.sure){if(ok(await sb.from('membros').delete().eq('email',b.dataset.delm),'Acesso removido'))load()}else{b.dataset.sure=1;b.textContent='Confirmar'}return}
  const a=b.dataset.a;if(!a)return;
  if(a==='close'){close();return}
+ if(a==='doimp'){doImp(b);return}
+ if(a==='impall'){const c=[...document.querySelectorAll('[data-imp]')],v=!c.every(i=>i.checked);c.forEach(i=>i.checked=v);return}
  if(a==='save'){const o=form();if(!o.cliente){toast('Informe o cliente');return}o.atualizado_em=new Date().toISOString();o.atualizado_por=me.email;b.disabled=true;
   const r=cur.id?await sb.from('demandas').update(o).eq('id',cur.id).select().single():await sb.from('demandas').insert(o).select().single();b.disabled=false;
   if(ok(r,'Demanda salva')){cur=r.data;await load()}return}
@@ -259,12 +306,13 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(ok(await sb.from('membros').upsert({email,nome:$('#mn').value.trim()||null,papel:$('#mp').value}),'Acesso liberado para '+email))load();return}
 });
 document.addEventListener('change',async ev=>{const s=ev.target;
+ if(s.id==='impf'&&s.files.length){impFiles([...s.files]);return}
  if(s.dataset.dec){if(ok(await sb.from('escopo').update({decisao:s.value}).eq('id',s.dataset.dec),'Decisão atualizada'))load()}
  if(s.dataset.pap){if(ok(await sb.from('membros').update({papel:s.value}).eq('email',s.dataset.pap),'Acesso atualizado'))load()}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
 ['q','fgp','fst','fger'].forEach(i=>$('#'+i).addEventListener('input',render));
-function refreshPanel(){if(!cur||!$('#ov').classList.contains('on')||document.activeElement?.closest('#pan input,#pan textarea'))return;if(cur.equipe)equipe();else if(cur.id){const d=D.find(x=>x.id===cur.id);if(d)panel(d)}}
+function refreshPanel(){if(!cur||!$('#ov').classList.contains('on')||document.activeElement?.closest('#pan input,#pan textarea'))return;if(cur.imp)return;if(cur.equipe)equipe();else if(cur.id){const d=D.find(x=>x.id===cur.id);if(d)panel(d)}}
 }
 </script>
 </body>

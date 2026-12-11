@@ -118,3 +118,10 @@ on conflict (email) do update set papel = 'admin';
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.membros, public.demandas, public.movimentos, public.escopo to authenticated;
 grant execute on function public.meu_papel() to authenticated;
+
+-- Integração com os extratos do sistema de chamados
+alter table public.demandas add column if not exists codigo text;
+alter table public.demandas add column if not exists status_sistema text;
+alter table public.demandas add column if not exists golive date;
+alter table public.demandas add column if not exists sincronizado_em timestamptz;
+create unique index if not exists demandas_codigo_key on public.demandas (codigo);
