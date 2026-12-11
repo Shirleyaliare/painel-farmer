@@ -113,3 +113,8 @@ end $$;
 insert into public.membros (email, nome, papel)
 values ('shirley.silva@aliare.co', 'Shirley Silva', 'admin')
 on conflict (email) do update set papel = 'admin';
+
+-- Permissões de acesso pelo site (usuários logados)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.membros, public.demandas, public.movimentos, public.escopo to authenticated;
+grant execute on function public.meu_papel() to authenticated;

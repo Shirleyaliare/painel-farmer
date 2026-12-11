@@ -165,7 +165,8 @@ $('#bSair').onclick=()=>sb.auth.signOut();
 sb.auth.onAuthStateChange((ev,s)=>{if(s)setTimeout(()=>enter(s),0);else{me=null;if(live){sb.removeChannel(live);live=null}$('#vApp').classList.add('hide');$('#vLogin').classList.remove('hide')}});
 
 async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
- const {data}=await sb.from('membros').select('*').eq('email',s.user.email.toLowerCase()).maybeSingle();
+ const {data,error}=await sb.from('membros').select('*').eq('email',s.user.email.toLowerCase()).maybeSingle();
+ if(error){lmsg('Erro técnico ao verificar acesso: '+error.message);await sb.auth.signOut();return}
  if(!data){lmsg('Seu e-mail ainda não foi liberado. Peça acesso à Shirley e tente de novo.');await sb.auth.signOut();return}
  me=data;$('#vLogin').classList.add('hide');$('#vApp').classList.remove('hide');
  $('#who').textContent=`Olá, ${(me.nome||me.email).split(' ')[0]} · ${PAP[me.papel]}`;
