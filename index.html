@@ -112,7 +112,7 @@ textarea{min-height:90px}
 <div id="vApp" class="hide">
 <header class="top band">
   <div class="in">
-    <div><h1>Demandas Farmer</h1><p id="who">Base instalada</p>
+    <div><h1>Demandas Farmer</h1><p id="who">Base instalada</p><p id="sync" style="margin-top:2px;font-size:13px"></p>
       <button class="lnk hide" id="bImp">Importar extratos do sistema</button><button class="lnk hide" id="bEquipe">Equipe e acessos</button><button class="lnk" id="bSair">Sair</button></div>
     <div class="kpis" id="kpis"></div>
   </div>
@@ -174,7 +174,8 @@ async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
  await load();
  live=sb.channel('painel').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(live.t);live.t=setTimeout(load,400)}).subscribe()}
 
-async function load(){const [a,b,c,d]=await Promise.all([sb.from('demandas').select('*'),sb.from('movimentos').select('*'),sb.from('escopo').select('*'),sb.from('membros').select('*').order('nome')]);
+async function load(){const [a,b,c,d,lg]=await Promise.all([sb.from('demandas').select('*'),sb.from('movimentos').select('*'),sb.from('escopo').select('*'),sb.from('membros').select('*').order('nome'),sb.from('integracao_log').select('*').order('id',{ascending:false}).limit(1)]);
+ const L0=lg.data&&lg.data[0];$('#sync').textContent=L0?'Sistema de chamados: '+new Date(L0.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · '+L0.mensagem.replace(/ \(extratos lidos:.*\)/,''):'';
  if(a.error){$('#list').innerHTML='<div class="empty">Erro ao carregar: '+esc(a.error.message)+'</div>';return}
  D=a.data;R=b.data||[];E=c.data||[];M=d.data||[];render();refreshPanel()}
 
