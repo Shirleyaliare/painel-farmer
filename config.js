@@ -1,5 +1,5 @@
 // Endereço e chave pública do Supabase (a chave "anon/publishable" é feita para ficar no site).
 window.CFG = {
-  url: 'https://dhhfruurblzrtdapsvcz.supabase.co',
-  key: 'sb_publishable_7wyB41TdhJCeHNlTvTx9Og_K18r47P9'
+  url: 'https://uanovwhyiofdbwtltdwl.supabase.co',
+  key: 'sb_publishable_p6o73NXspmQgxjQuqG4WwQ_ZTu6x3ac'
 };
