@@ -19,6 +19,31 @@ create index if not exists integracao_extrato_nome on public.integracao_extrato 
 create table if not exists public.integracao_gp (usuario text primary key, nome text not null);
 -- Gerentes de contas (usuário do sistema → nome no painel)
 create table if not exists public.integracao_am (usuario text primary key, nome text not null);
+-- Chamados de suporte dos clientes (visível para a equipe)
+create table if not exists public.chamados (
+  chamado      text primary key,
+  cliente_id   text,
+  cliente      text,
+  titulo       text,
+  data_abre    date,
+  situacao     text,
+  com_quem     text,        -- Agrosys | Cliente | Encerrado
+  detalhe      text,
+  area         text,
+  responsavel  text,
+  data_prev    date,
+  data_ult_ret date,
+  data_enc     date,
+  hrs_orc      numeric,
+  hrs_efe      numeric
+);
+create index if not exists chamados_cliente on public.chamados (cliente_id);
+alter table public.chamados enable row level security;
+drop policy if exists ler on public.chamados;
+create policy ler on public.chamados for select using (public.meu_papel() is not null);
+grant select on public.chamados to authenticated;
+alter table public.demandas add column if not exists cliente_id text;
+
 -- Histórico das sincronizações (visível para a equipe)
 create table if not exists public.integracao_log (id bigserial primary key, quando timestamptz not null default now(), mensagem text not null);
 
@@ -35,12 +60,13 @@ insert into public.integracao_gp values ('shirleys','Shirley'), ('rafaels','Rafa
 insert into public.integracao_am values ('srocha','Sara'), ('leonardor','Leonardo'), ('atavares','Adriano'), ('andresa','Andresa'), ('diego.lazzari','Diego')
   on conflict (usuario) do update set nome = excluded.nome;
 
--- {INICIO_MES} no endereço vira o 1º dia do mês atual (dd/mm/aaaa)
+-- {INICIO_MES} no endereço vira o 1º dia do mês atual; {HA_90_DIAS} vira a data de 90 dias atrás (dd/mm/aaaa)
 insert into public.integracao_fontes (nome, url) values
   ('projetos',  'COLE_URL_PROJETOS'),
   ('alocacoes', 'COLE_URL_ALOCACOES'),
   ('clientes',  'COLE_URL_CLIENTES'),
-  ('usuarios',  'COLE_URL_USUARIOS')
+  ('usuarios',  'COLE_URL_USUARIOS'),
+  ('chamados',  'COLE_URL_CHAMADOS')
 on conflict (nome) do update set url = excluded.url;
 
 -- Conversões
@@ -87,7 +113,7 @@ declare f record;
 begin
   for f in select * from public.integracao_fontes where url not like 'COLE_%' loop
     update public.integracao_fontes
-       set ultimo_req = net.http_get(replace(f.url, '{INICIO_MES}', to_char(date_trunc('month', now()), 'DD/MM/YYYY')),
+       set ultimo_req = net.http_get(replace(replace(f.url, '{INICIO_MES}', to_char(date_trunc('month', now()), 'DD/MM/YYYY')), '{HA_90_DIAS}', to_char(now() - interval '90 days', 'DD/MM/YYYY')),
                                      timeout_milliseconds := 120000)
      where nome = f.nome;
   end loop;
@@ -113,6 +139,40 @@ begin
   end loop;
 
   if lidos = '' then return 'Nada novo para processar'; end if;
+
+  -- Chamados: situação e com quem está
+  if position('chamados' in lidos) > 0 then
+    delete from public.chamados;
+    insert into public.chamados (chamado, cliente_id, cliente, titulo, data_abre, situacao, com_quem, detalhe, area, responsavel, data_prev, data_ult_ret, data_enc, hrs_orc, hrs_efe)
+    select d->>'chamado', d->>'id_cliente', d->>'logomarca', d->>'titulo', public.dt(left(d->>'data_abre', 10)),
+           case when d->>'tipo' = '1' then 'Encerrado'
+                when coalesce(d->>'data_enc_agro', '') <> '' then 'Respondido pela Agrosys, aguardando validação do cliente'
+                when d->>'sta_ativ' = 'Para Aprovar' then 'Orçamento aguardando aprovação do cliente'
+                when d->>'sta_ativ' = 'Em Execução' then 'Em desenvolvimento'
+                when d->>'sta_ativ' = 'Aguardando' then 'Na fila de desenvolvimento'
+                when d->>'sta_ativ' = 'Concluído' then 'Desenvolvimento concluído, em liberação'
+                else 'Em atendimento pelo suporte' end,
+           case when d->>'tipo' = '1' then 'Encerrado'
+                when coalesce(d->>'data_enc_agro', '') <> '' or d->>'sta_ativ' = 'Para Aprovar' then 'Cliente'
+                else 'Agrosys' end,
+           nullif(concat_ws(' · ',
+                  case when d->>'chat_cli_pend' = '1' then 'mensagem do cliente sem resposta' end,
+                  case when d->>'chat_int_pend' = '1' then 'mensagem interna pendente' end), ''),
+           nullif(d->>'area_atend', ''), nullif(coalesce(nullif(d->>'user_suporte', ''), d->>'consultor'), ''),
+           public.dt(left(d->>'data_prev', 10)),
+           nullif(public.dt(left(d->>'data_ult_ret', 10)), date '2000-01-01'),
+           coalesce(public.dt(left(d->>'data_enc_cli', 10)), case when d->>'tipo' = '1' then public.dt(left(d->>'data_enc_agro', 10)) end),
+           public.hr(d->>'hrs_orc'), public.hr(d->>'hrs_efe')
+      from (select dados d from public.integracao_extrato where nome = 'chamados') x
+     where coalesce(d->>'chamado', '') <> ''
+    on conflict (chamado) do nothing;
+  end if;
+
+  if position('projetos' in lidos) = 0 and position('alocacoes' in lidos) = 0 then
+    msg := format('Chamados atualizados (extratos lidos: %s)', trim(lidos));
+    insert into public.integracao_log (mensagem) values (msg);
+    return msg;
+  end if;
   if not exists (select 1 from public.integracao_extrato where nome = 'projetos') then return 'Aguardando o extrato de projetos'; end if;
 
   drop table if exists pg_temp._cand;
@@ -132,6 +192,7 @@ begin
   p as (select dados d, coalesce(dados->>'status_projeto', '') || ' ' || coalesce(dados->>'status_proposta', '') st
         from public.integracao_extrato where nome = 'projetos')
   select p.d->>'id_projeto' codigo,
+         p.d->>'id_cliente' cliente_id,
          coalesce(g1.nome, ga.nome) gp,
          coalesce(nullif(cl.descricao, ''), p.d->>'logomarca', 'Cliente ' || (p.d->>'id_cliente')) cliente,
          (p.d->>'id_projeto') || ' · ' || (p.d->>'descricao_projeto') proposta,
@@ -167,14 +228,15 @@ begin
          golive = c.golive, prazo_produto = c.prazo_produto, bancada = coalesce(c.bancada, t.bancada),
          consultor = coalesce(c.consultor, t.consultor), consultoria = t.consultoria or c.consultor is not null,
          status = case when c.status = 'Concluída' then 'Concluída' else t.status end,
+         cliente_id = c.cliente_id,
          sincronizado_em = now()
     from _cand c where t.codigo = c.codigo;
   get diagnostics atual = row_count;
 
   -- Projetos novos (em aberto) entram no painel
-  insert into public.demandas (codigo, cliente, proposta, entrada, prazo, status, gp, gerente, bancada, dev, prazo_produto,
+  insert into public.demandas (codigo, cliente_id, cliente, proposta, entrada, prazo, status, gp, gerente, bancada, dev, prazo_produto,
                                consultoria, consultor, horas_est, horas_cons, status_sistema, golive, sincronizado_em, atualizado_em, atualizado_por)
-  select codigo, cliente, proposta, entrada, prazo, status, gp, gerente, bancada, dev, prazo_produto,
+  select codigo, cliente_id, cliente, proposta, entrada, prazo, status, gp, gerente, bancada, dev, prazo_produto,
          consultor is not null, consultor, horas_est, horas_cons, status_sistema, golive, now(), now(), 'Integração automática'
     from _cand c
    where c.status <> 'Concluída' and not exists (select 1 from public.demandas t where t.codigo = c.codigo);
