@@ -154,7 +154,7 @@ textarea{min-height:90px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
-const GPS=['Shirley','Rafael'],GER=['Sara','Leonardo','Adriano','Andressa','Diego'];
+const GPS=['Shirley','Rafael'],GER=['Sara','Leonardo','Adriano','Andresa','Diego'];
 const ST=['Recebida','Análise de desenvolvimento','Aguardando produto','Alocação de consultor','Em execução','Pausada','Concluída'];
 const FLOW=ST.filter(s=>s!=='Pausada'),DEC=['Em análise','Dentro do escopo','Fora do escopo'],PAP={admin:'Administrador',editor:'Editor',leitor:'Somente leitura'};
 const sb=supabase.createClient(window.CFG.url,window.CFG.key);
@@ -220,9 +220,10 @@ function resumo(base){const t=today(),gp=$('#fgp').value,ger=$('#fger').value;
  const chip=(kind,val,label,[n,l],on)=>`<button class="chip" data-${kind}="${esc(val)}" aria-pressed="${on}">${esc(label)} <b>${n}</b>${l?`<i>${l} atrasado${l>1?"s":""}</i>`:''}</button>`;
  const gps=[...GPS,...new Set(base.map(([d])=>d.gp).filter(g=>g&&!GPS.includes(g)))];
  const gers=[...GER,...new Set(base.map(([d])=>d.gerente).filter(g=>g&&!GER.includes(g)))];
- const semGer=cnt(base,'gerente','');
- $('#res').innerHTML=`<div class="ln"><span class="t">Por GP</span>${gps.map(g=>chip('cgp',g,g,cnt(base,'gp',g),gp===g)).join('')}</div>
- <div class="ln"><span class="t">Por gerente de contas</span>${gers.map(g=>chip('cger',g,g,cnt(base,'gerente',g),ger===g)).join('')}${semGer[0]?chip('cger','','Sem gerente',semGer,false):''}</div>`}
+ const bGer=gp?base.filter(([d])=>d.gp===gp):base,bGp=ger?base.filter(([d])=>d.gerente===ger):base;
+ const semGer=cnt(bGer,'gerente','');
+ $('#res').innerHTML=`<div class="ln"><span class="t">Por GP${ger?' · AM '+esc(ger):''}</span>${gps.map(g=>chip('cgp',g,g,cnt(bGp,'gp',g),gp===g)).join('')}</div>
+ <div class="ln"><span class="t">Por gerente de contas${gp?' · GP '+esc(gp):''}</span>${gers.map(g=>chip('cger',g,g,cnt(bGer,'gerente',g),ger===g)).join('')}${semGer[0]?chip('cger','','Sem gerente',semGer,false):''}</div>`}
 function row(d,f){const p=Math.min(f.pct,1)*100,col=f.pct>=1?'var(--acc)':f.pct>=.9?'var(--warn)':'var(--ok)',t=today(),g=glv(d),dg=g?days(t,g):null;
   const tg=[!f.done&&g&&dg>=0&&dg<=30&&`<span class="tag t-gl">Go-live em ${dg}d</span>`,f.late&&`<span class="tag t-late">Atrasada ${days(d.prazo,t)}d</span>`,f.pct>=1&&'<span class="tag t-h">Horas estouradas</span>',f.pct>=.9&&f.pct<1&&'<span class="tag t-h">Horas ≥ 90%</span>',f.rep&&'<span class="tag t-rep">Report pendente</span>',f.escN&&`<span class="tag t-esc">${f.escN} escopo em análise</span>`,(()=>{const ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado');return ab.length?`<span class="tag t-rep" style="border-color:var(--line);color:var(--mut)">${ab.length} chamado${ab.length>1?'s':''} em aberto</span>`:''})()].filter(Boolean).join('');
   return`<button class="row" data-id="${esc(d.id)}"><div><h3>${esc(d.cliente)}</h3><div class="sub">${esc(d.proposta||'')}${d.bancada?' · '+esc(d.bancada):''}</div>${tg?`<div class="tags">${tg}</div>`:''}</div>
