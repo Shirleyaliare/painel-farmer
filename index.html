@@ -246,10 +246,10 @@ async function readFiles(files){const X={};for(const f of files){const buf=await
 function plan(X){const cli={},usu={},aloBy={},gpBy={};(X.cli||[]).forEach(c=>cli[c.id_cliente]=c);(X.usu||[]).forEach(u=>usu[u.usuario]=u.apelido||u.nome);
  (X.alo||[]).forEach(a=>{if(!a.id_projeto||a.id_projeto==='0')return;(aloBy[a.id_projeto]=aloBy[a.id_projeto]||new Set()).add(a.usuario);for(const k of[a.usuario_inclusao,a.usuario_aprovador])if(GPU[k])gpBy[a.id_projeto]=GPU[k]});
  const out=[];for(const p of X.prj||[]){const id=p.id_projeto;if(!id||(p.origem_venda||'').toUpperCase()==='HUNTER')continue;
-  let gp=gpBy[id];for(const k of['id_usuario_respimp','id_usuario_lidimp','id_usuario_gerpro'])if(!gp&&GPU[p[k]])gp=GPU[p[k]];if(!gp)continue;
+  let gp=GPU[p.id_usuario_lidimp]||gpBy[id];if(!gp)continue;
   if(/Rejeitad|Inativ|Descart/i.test(p.status_proposta)&&!p.status_projeto)continue;
   const c=cli[p.id_cliente],cons=[...(aloBy[id]||[])].filter(u=>!GPU[u]).map(u=>usu[u]||u),sp=[p.status_projeto,p.status_proposta].filter(Boolean).join(' / ');
-  const sys={codigo:id,horas_est:hr(p.horas_comercializadas),horas_cons:hr(p.horas_executadas),status_sistema:sp||null,golive:dt(p.data_golive),prazo_produto:dt(p.data_entrega_produto),bancada:p.bancada||null,sincronizado_em:new Date().toISOString()};
+  const sys={codigo:id,horas_est:hr(p.horas_comercializadas),horas_cons:Math.max(hr(p.horas_executadas),Math.round(['horas_executadas_implantação','horas_executadas_operações','horas_executadas_produto','horas_executadas_outros','horas_executadas_suporte'].reduce((t,k)=>t+hr(p[k]),0)*10)/10),status_sistema:sp||null,golive:dt(p.data_golive),prazo_produto:dt(p.data_entrega_produto),bancada:p.bancada||null,sincronizado_em:new Date().toISOString()};
   if(cons.length){sys.consultoria=true;sys.consultor=cons.join(', ')}
   const ex=D.find(d=>d.codigo===id),nomeCli=c?.descricao||p.logomarca||'Cliente '+p.id_cliente;
   const ins={...sys,cliente:nomeCli,proposta:id+' · '+p.descricao_projeto,entrada:dt(p.data_aprovacao_proposta)||dt(p.data_inclusao_proposta),prazo:dt(p.data_previsao_implantacao)||dt(p.data_golive),status:mapSt(p),gp,gerente:AMU[c?.conta]||null,dev:hr(p.horas_estimadas_produto)>0||!!p.data_entrega_produto};
@@ -266,9 +266,9 @@ async function impFiles(files){const X=await readFiles(files);const r=$('#impr')
  if(!X.prj){r.innerHTML='<div class="msg">Não encontrei o extrato de <b>Projetos</b> entre os arquivos. Selecione-o junto com os outros.</div>';return}
  IMP=plan(X);const nv=IMP.filter(x=>!x.ex).length;
  if(!IMP.length){r.innerHTML=`<div class="msg">Li ${X.prj.length} projetos, mas nenhum é da Shirley ou do Rafael (carteira Farmer).${X.alo?'':' Inclua também o extrato de <b>Alocações</b>: é por ele que eu identifico os seus projetos.'}</div>`;return}
- r.innerHTML=`<div class="msg">Encontrei <b>${IMP.length}</b> projetos de vocês: <b>${nv}</b> novos e <b>${IMP.length-nv}</b> para atualizar.${X.alo?'':' (Sem o extrato de Alocações, os consultores não serão preenchidos.)'}</div>
+ r.innerHTML=`<div class="msg">Encontrei <b>${IMP.length}</b> projetos de vocês: <b>${nv}</b> novos e <b>${IMP.length-nv}</b> para atualizar. Os projetos já encerrados vêm desmarcados; marque se quiser guardar o histórico.${X.alo?'':' (Sem o extrato de Alocações, os consultores não serão preenchidos.)'}</div>
  <div style="margin:12px 0"><button class="mini" data-a="impall">Marcar/desmarcar todos</button></div>
- ${IMP.map((x,i)=>`<label class="ent" style="display:flex;gap:10px;align-items:start;cursor:pointer"><input type="checkbox" data-imp="${i}" checked style="width:22px;min-height:22px;margin-top:2px"><span><b>${esc(x.label)}</b><br><span class="sub">${x.ex?'Atualizar':'Novo'} · GP ${esc(x.gp)}${x.sp?' · '+esc(x.sp):''} · ${x.row.horas_cons} / ${x.row.horas_est} h</span></span></label>`).join('')}
+ ${IMP.map((x,i)=>`<label class="ent" style="display:flex;gap:10px;align-items:start;cursor:pointer"><input type="checkbox" data-imp="${i}"${!x.ex&&x.row.status==='Concluída'?'':' checked'} style="width:22px;min-height:22px;margin-top:2px"><span><b>${esc(x.label)}</b><br><span class="sub">${x.ex?'Atualizar':'Novo'} · GP ${esc(x.gp)}${x.sp?' · '+esc(x.sp):''} · ${x.row.horas_cons} / ${x.row.horas_est} h</span></span></label>`).join('')}
  <div class="acts"><button class="pri" data-a="doimp">Importar selecionados</button></div>`}
 async function doImp(b){const sel=[...document.querySelectorAll('[data-imp]:checked')].map(i=>IMP[+i.dataset.imp]);if(!sel.length){toast('Nenhum projeto selecionado');return}
  b.disabled=true;b.textContent='Importando…';let okN=0,err=[];
