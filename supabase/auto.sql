@@ -1,6 +1,6 @@
--- Painel Farmer · atualizações automáticas do banco
--- O Supabase lê este arquivo a cada hora e aplica, uma única vez, cada bloco "-- @migracao <nome>" ainda não aplicado.
--- Não coloque chaves ou senhas aqui: este repositório é público.
+-- DESATIVADO (Etapa 0.1). As migrações agora ficam em supabase/migrations/ e são aplicadas pelo GitHub Actions,
+-- com aprovação manual. Este arquivo só existe para o mecanismo antigo não registrar erro até a Etapa 0 ser aplicada.
+-- Pode ser apagado depois que a migração 20261218120000_etapa0.sql estiver aplicada.
 
 -- @migracao 001_inicio
 select 1;

@@ -1,0 +1,40 @@
+# Aplica no Supabase as migrações novas de supabase/migrations/.
+# Só roda na branch main e só depois da aprovação de um revisor do ambiente "producao".
+name: Migrações do banco
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+
+concurrency:
+  group: migracoes
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aplicar migrações pendentes
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DB_URL}" ]; then echo "Secret SUPABASE_DB_URL não configurado no ambiente producao"; exit 1; fi
+          command -v psql >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q postgresql-client)
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "create table if not exists public.migracoes (nome text primary key, aplicada_em timestamptz not null default now())"
+          aplicadas=0
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            n=$(basename "$f")
+            if [ "$(psql "$DB_URL" -tAq -c "select 1 from public.migracoes where nome = '$n'")" = "1" ]; then
+              echo "Já aplicada: $n"; continue
+            fi
+            echo "Aplicando: $n"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "$f" -c "insert into public.migracoes (nome) values ('$n')"
+            aplicadas=$((aplicadas+1))
+          done
+          echo "Migrações aplicadas nesta execução: $aplicadas"
