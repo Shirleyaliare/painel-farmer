@@ -4,126 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel Farmer</title>
+<meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#101611);--card:light-dark(#fff,#18211a);--ink:light-dark(#17201a,#e9efe9);--mut:light-dark(#5e6b61,#9fb0a3);--line:light-dark(#e4e2d8,#2a372d);--g:light-dark(#1f5130,#2f6d42);--straw:light-dark(#f1e6c8,#3a3520);--acc:#e8590c;--warn:light-dark(#b7791f,#e0a84a);--ok:light-dark(#2f7d46,#6fcf8d)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:600}
-button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
-input:disabled,select:disabled,textarea:disabled{opacity:.8}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
-.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.hide{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-/* login */
-.login{min-height:100vh;display:grid;place-items:center;background:var(--g);padding:20px}
-.box{background:var(--bg);border-radius:18px;padding:32px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-.box h1{font-size:32px;font-weight:800;color:var(--g)}
-.box p{margin:0;color:var(--mut);font-size:15px}
-.msg{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--straw)}
-.link{border:0;background:none;color:var(--g);text-decoration:underline;min-height:auto;padding:4px 0;font-weight:500}
-
-/* topo */
-.top{background:var(--g);color:#fff}
-.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
-.top h1{font-size:clamp(30px,4vw,44px);font-weight:800}
-.top p{margin:6px 0 0;opacity:.85;font-size:15px}
-.top .lnk{color:#fff;background:none;border:1px solid rgba(255,255,255,.4);min-height:36px;padding:0 12px;font-size:14px;margin:8px 8px 0 0}
-.kpis{display:flex;flex-wrap:wrap;gap:10px}
-.kpi{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 16px;min-width:120px;border:0;color:#fff;text-align:left;min-height:auto}
-.kpi b{display:block;font:800 30px/1 Archivo,sans-serif}
-.kpi span{font-size:13px;opacity:.85}
-.kpi.hot b{color:#ffb38a}
-.kpi[aria-pressed=true]{background:#fff;color:var(--g)}
-.kpi[aria-pressed=true].hot b{color:var(--acc)}
-
-/* lista */
-.wrap{max-width:1240px;margin:auto}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.bar>*{flex:1 1 170px;width:auto}.bar input{flex:2 1 260px}.bar .pri{flex:0 0 auto}
-@media(max-width:600px){.bar .pri{flex:1 1 100%}}
-.res{display:grid;gap:10px;margin-top:16px}.res .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.res .t{font-size:13px;font-weight:600;color:var(--mut);min-width:150px}
-.chip{min-height:38px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600;display:inline-flex;gap:8px;align-items:center}.chip b{font:800 16px Archivo,sans-serif}.chip i{font-style:normal;font-size:12px;color:var(--acc)}.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.chip[aria-pressed=true] i{color:#ffd2bd}
-.grp{margin:22px 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.grp h2{font-size:22px}.grp span{color:var(--mut);font-size:14px}
-.t-gl{background:var(--g);color:#fff}
-.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin:20px 0 4px;scrollbar-width:thin}
-.tab{flex:0 0 auto;border:0;border-radius:10px 10px 0 0;background:none;padding:0 18px;min-height:48px;font-size:15px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-2px;display:inline-flex;align-items:center;gap:8px}
-.tab:hover{color:var(--ink);background:var(--card)}
-.tab[aria-selected=true]{color:var(--g);border-bottom-color:var(--g);background:var(--card)}
-.tab b{font:700 13px Inter,sans-serif;background:var(--line);color:var(--ink);border-radius:99px;padding:1px 8px}
-.tab[aria-selected=true] b{background:var(--g);color:#fff}
-.tab i{font-style:normal;font-size:12px;color:var(--acc)}
-.tabh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 6px}.tabh h2{font-size:24px}.tabh span{color:var(--mut);font-size:14px}
-.sync{display:table;margin:8px 0 4px;font-size:13px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.12)}.sync:empty{display:none}.sync.am{background:#fef3c7;color:#92400e}.sync.vm{background:#fee2e2;color:#991b1b}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 4px}
-.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.sum small{display:block;font-size:12px;color:var(--mut);font-weight:600}.sum b{font:700 17px/1.3 Archivo,sans-serif}.sum span{display:block;font-size:13px;color:var(--mut)}
-.sum .bad b{color:var(--acc)}
-.last{background:var(--straw);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px}
-.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
-.ch h4{margin:0;font-size:15px;font-weight:600}.ch .who{align-self:start;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.w-Agrosys{background:var(--g);color:#fff}.w-Cliente{background:var(--warn);color:#fff}.w-Encerrado{background:var(--line);color:var(--mut)}
-.ch .sub{grid-column:1/-1}.ch .st{grid-column:1/-1;font-size:14px}
-.pin{font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:6px;padding:1px 6px;margin-left:6px}
-details summary{cursor:pointer;font-weight:600;color:var(--g);min-height:44px;display:flex;align-items:center}
-.list{margin-top:16px;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;cursor:pointer;text-align:left;width:100%;font-weight:400;min-height:auto}
-.row:hover{border-color:var(--g)}
-.row h3{font-size:17px;font-weight:700}
-.sub{color:var(--mut);font-size:13px}
-.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--straw);white-space:nowrap}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
-.t-late{background:var(--acc);color:#fff}.t-h{background:var(--warn);color:#fff}.t-rep{border:1px solid var(--acc);color:var(--acc)}.t-esc{border:1px solid var(--warn);color:var(--warn)}
-.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
-.meter i{display:block;height:100%}
-.num{white-space:nowrap;font-variant-numeric:tabular-nums}
-.empty{padding:48px 20px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
-.lbl{display:none}
-@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row>div:first-child{grid-column:1/-1}.lbl{display:block;font-size:12px;color:var(--mut)}}
-
-/* painel lateral */
-.ov{position:fixed;inset:0;background:rgba(10,20,12,.45);display:none;justify-content:flex-end;z-index:9}
-.ov.on{display:flex}
-.pan{background:var(--bg);width:min(760px,100%);height:100%;overflow-y:auto;padding:24px clamp(16px,3vw,32px) 60px;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
-.ph{display:flex;justify-content:space-between;gap:12px;align-items:start}
-.ph h2{font-size:clamp(24px,3vw,32px)}
-.steps{display:flex;gap:4px;margin:18px 0;overflow-x:auto}
-.steps span{flex:1 0 auto;font-size:12px;font-weight:600;padding:8px 10px;border-radius:8px;background:var(--line);color:var(--mut);white-space:nowrap;text-align:center}
-.steps span.d{background:var(--straw);color:var(--ink)}.steps span.c{background:var(--g);color:#fff}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px}
-.grid label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:4px}
-.grid .full{grid-column:1/-1}
-@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
-.chk{display:flex!important;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;min-height:22px}
-.sec{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
-.sec h3{font-size:19px;margin-bottom:10px}
-.ent{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
-.ent .m{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
-.ent p{margin:4px 0 0;white-space:pre-wrap}
-.add{display:grid;grid-template-columns:150px minmax(0,1fr) 110px auto;gap:8px;margin-top:10px}
-.add2{grid-template-columns:minmax(0,1fr) 170px auto}
-.add3{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 130px auto}
-@media(max-width:560px){.add,.add2,.add3{grid-template-columns:minmax(0,1fr)}}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.danger{color:var(--acc)}
-.x{border:0;background:none;font-size:26px;padding:0 8px}
-.mini{min-height:36px;padding:0 10px;font-size:13px;width:auto}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:20;font-weight:600;max-width:90vw}
-textarea{min-height:90px}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css?v=20261218">
+<link rel="stylesheet" href="css/app.css?v=20261218">
+<script>try{const t=localStorage.getItem('pf-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
 <section class="login" id="vLogin">
   <form class="box" id="fLogin">
-    <h1>Painel Farmer</h1>
+    <div class="brandmark"><span class="logo"><i data-lucide="sprout"></i></span>Painel Farmer</div>
+    <h1>Entrar</h1>
     <p id="lSub">Entre com seu e-mail da empresa.</p>
     <input id="lEmail" type="email" placeholder="seu.nome@aliare.co" autocomplete="email" required aria-label="E-mail">
     <input id="lPass" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" required minlength="6" aria-label="Senha">
@@ -133,43 +26,66 @@ textarea{min-height:90px}
   </form>
 </section>
 
-<div id="vApp" class="hide">
-<header class="top band">
-  <div class="in">
-    <div><h1>Demandas Farmer</h1><p id="who">Base instalada</p><p id="sync" class="sync" role="status"></p>
-      <button class="lnk hide" id="bImp">Importar extratos do sistema</button><button class="lnk hide" id="bEquipe">Equipe e acessos</button><button class="lnk" id="bSair">Sair</button></div>
-    <div class="kpis" id="kpis"></div>
+<div id="vApp" class="app hide">
+  <aside class="side" aria-label="Menu">
+    <div class="brandmark"><span class="logo"><i data-lucide="sprout"></i></span><span class="txt">Painel Farmer</span></div>
+    <nav class="nav">
+      <button aria-current="page" title="Demandas"><i data-lucide="layout-list"></i><span class="txt">Demandas</span></button>
+      <div class="sep"></div>
+      <div class="lbl2">Administração</div>
+      <button class="hide" id="bImp" title="Importar extratos"><i data-lucide="upload"></i><span class="txt">Importar extratos</span></button>
+      <button class="hide" id="bEquipe" title="Equipe e acessos"><i data-lucide="users"></i><span class="txt">Equipe e acessos</span></button>
+    </nav>
+    <div class="foot">
+      <div class="me"><span class="avatar" id="avatar">–</span><div><b id="meNome"></b><span id="mePapel"></span></div></div>
+      <button id="bTema" title="Alternar tema claro/escuro"><i data-lucide="moon"></i><span class="txt">Tema</span></button>
+      <button id="bMini" title="Recolher menu"><i data-lucide="panel-left"></i><span class="txt">Recolher</span></button>
+      <button id="bSair" title="Sair"><i data-lucide="log-out"></i><span class="txt">Sair</span></button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <h1>Demandas</h1>
+      <span id="sync" class="sync" role="status"></span>
+      <span class="grow"></span>
+      <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Buscar cliente, proposta, consultor…" aria-label="Buscar"></label>
+    </header>
+    <main class="content">
+      <p class="who" id="who"></p>
+      <div class="kpis" id="kpis"></div>
+      <div class="bar">
+        <select id="fgp" aria-label="GP"><option value="">Todos os GPs</option></select>
+        <select id="fst" aria-label="Status"></select>
+        <select id="fger" aria-label="Gerente de contas" hidden><option value="">Todos os gerentes</option><option value="__sem">Sem gerente</option></select>
+        <select id="fgrp" aria-label="Agrupar"><option value="">Sem agrupamento</option><option value="gp">Agrupar por GP</option></select>
+        <select id="ford" aria-label="Ordenar"><option value="golive">Go-live mais próximo primeiro</option><option value="atraso">Mais atrasados primeiro</option><option value="cliente">Cliente (A–Z)</option></select>
+        <button class="pri" id="novo"><i data-lucide="plus"></i>Nova demanda</button>
+      </div>
+      <div class="res" id="res"></div>
+      <nav class="tabs" id="tabs" aria-label="Gerentes de contas"></nav>
+      <div id="listh"></div>
+      <div class="list" id="list"><div class="sk"><i></i><i></i></div><div class="sk"><i></i><i></i></div><div class="sk"><i></i><i></i></div></div>
+    </main>
   </div>
-</header>
-<main class="band"><div class="wrap">
-  <div class="bar">
-    <input id="q" type="search" placeholder="Buscar cliente, proposta, consultor…" aria-label="Buscar">
-    <select id="fgp" aria-label="GP"><option value="">Todos os GPs</option></select>
-    <select id="fst" aria-label="Status"></select>
-    <select id="fger" aria-label="Gerente de contas" hidden><option value="">Todos os gerentes</option><option value="__sem">Sem gerente</option></select>
-    <select id="fgrp" aria-label="Agrupar"><option value="">Sem agrupamento</option><option value="gp">Agrupar por GP</option></select>
-    <select id="ford" aria-label="Ordenar"><option value="golive">Go-live mais próximo primeiro</option><option value="atraso">Mais atrasados primeiro</option><option value="cliente">Cliente (A–Z)</option></select>
-    <button class="pri" id="novo">+ Nova demanda</button>
-  </div>
-  <div class="res" id="res"></div>
-  <nav class="tabs" id="tabs" aria-label="Gerentes de contas"></nav>
-  <div class="list" id="list"><div class="empty">Carregando demandas…</div></div>
-</div></main>
 </div>
 
 <div class="ov" id="ov"><div class="pan" id="pan" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261211b"></script>
+<script src="config.js?v=20261218"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <script>
 {
 const GPS=['Shirley','Rafael'],GER=['Sara','Leonardo','Adriano','Andresa','Diego'];
 const ST=['Recebida','Análise de desenvolvimento','Aguardando produto','Alocação de consultor','Em execução','Pausada','Concluída'];
 const FLOW=ST.filter(s=>s!=='Pausada'),DEC=['Em análise','Dentro do escopo','Fora do escopo'],PAP={admin:'Administrador',editor:'Editor',leitor:'Somente leitura'};
 const sb=supabase.createClient(window.CFG.url,window.CFG.key);
-let me=null,D=[],R=[],E=[],M=[],CH=[],LOG=[],kf='',cur=null,signup=false,live=null;
+let ptab='resumo',me=null,D=[],R=[],E=[],M=[],CH=[],LOG=[],kf='',cur=null,signup=false,live=null;
 const $=s=>document.querySelector(s);
+const ic=()=>{try{lucide.createIcons()}catch(e){}};
+const iniciais=n=>String(n||'?').split(/[\s@.]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const stCls=s=>s==='Concluída'?'p-ok':s==='Em execução'?'p-info':s==='Pausada'?'':'p-warn';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -197,7 +113,7 @@ async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
  if(error){lmsg('Erro técnico ao verificar acesso: '+error.message);await sb.auth.signOut();return}
  if(!data){lmsg('Seu e-mail ainda não foi liberado. Peça acesso à Shirley e tente de novo.');await sb.auth.signOut();return}
  me=data;$('#vLogin').classList.add('hide');$('#vApp').classList.remove('hide');
- $('#who').textContent=`Olá, ${(me.nome||me.email).split(' ')[0]} · ${PAP[me.papel]}`;
+ $('#who').textContent=`Olá, ${(me.nome||me.email).split(' ')[0]}. Aqui estão as demandas da carteira Farmer.`;$('#avatar').textContent=iniciais(me.nome||me.email);$('#meNome').textContent=me.nome||me.email;$('#mePapel').textContent=PAP[me.papel];
  $('#bEquipe').classList.toggle('hide',me.papel!=='admin');$('#bImp').classList.toggle('hide',!ed());$('#novo').classList.toggle('hide',!ed());
  await load();
  live=sb.channel('painel').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(live.t);live.t=setTimeout(load,400)}).subscribe()}
@@ -205,18 +121,20 @@ async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
 async function load(){const [a,b,c,d,lg,ch]=await Promise.all([sb.from('demandas').select('*'),sb.from('movimentos').select('*'),sb.from('escopo').select('*'),sb.from('membros').select('*').order('nome'),sb.from('integracao_log').select('*').order('id',{ascending:false}).limit(30),sb.from('chamados').select('*')]);
  CH=(ch&&ch.data)||[];
  LOG=lg.data||[];faixa();
- if(a.error){$('#list').innerHTML='<div class="empty">Erro ao carregar: '+esc(a.error.message)+'</div>';return}
+ if(a.error){$('#list').innerHTML='<div class="empty"><i data-lucide="triangle-alert"></i>Erro ao carregar: '+esc(a.error.message)+'</div>';ic();return}
  D=a.data;R=b.data||[];E=c.data||[];M=d.data||[];if(!load.init){load.init=1;const h=decodeURIComponent(location.hash.replace(/^#am-/,''));if(location.hash.startsWith('#am-')){const v=h==='sem-gerente'?'__sem':AMS().find(g=>g.toLowerCase()===h);if(v){if(![...$('#fger').options].some(o=>o.value===v))$('#fger').add(new Option(v,v));$('#fger').value=v}}}render();refreshPanel()}
 
 /* ---------- lista ---------- */
+try{if(localStorage.getItem('pf-mini'))$('#vApp').classList.add('mini')}catch(e){}
+ic();
 $('#fgp').innerHTML+=opts(GPS);$('#fger').innerHTML+=opts(GER);
 $('#fst').innerHTML='<option value="ativos">Ativas (não concluídas)</option><option value="">Todos os status</option>'+opts(ST);
 function lastRep(id){let l=null;for(const r of R)if(r.demanda_id===id&&(!l||r.data>l))l=r.data;return l}
 function fl(d){const t=today(),done=d.status==='Concluída',est=+d.horas_est||0,cons=+d.horas_cons||0,lr=lastRep(d.id);
  return{done,late:!done&&d.prazo&&d.prazo<t,pct:est?cons/est:0,est,cons,lr,rep:!done&&(!lr||days(lr,t)>7),escN:E.filter(e=>e.demanda_id===d.id&&e.decisao==='Em análise').length}}
 function kpis(){const a=D.filter(d=>d.status!=='Concluída').map(d=>[d,fl(d)]);
- const k=[['','Ativas',a.length,0],['late','Atrasadas',a.filter(x=>x[1].late).length,1],['horas','Horas ≥ 90%',a.filter(x=>x[1].pct>=.9).length,1],['rep','Report pendente',a.filter(x=>x[1].rep).length,1],['esc','Escopo em análise',a.filter(x=>x[1].escN).length,1]];
- $('#kpis').innerHTML=k.map(([id,l,n,h])=>`<button class="kpi${h&&n?' hot':''}" data-kpi="${id}" aria-pressed="${kf===id}"><b>${n}</b><span>${l}</span></button>`).join('')}
+ const k=[['','Ativas',a.length,0,'folder-kanban'],['late','Atrasadas',a.filter(x=>x[1].late).length,2,'calendar-x'],['horas','Horas ≥ 90%',a.filter(x=>x[1].pct>=.9).length,1,'gauge'],['rep','Report pendente',a.filter(x=>x[1].rep).length,1,'file-text'],['esc','Escopo em análise',a.filter(x=>x[1].escN).length,1,'scale']];
+ $('#kpis').innerHTML=k.map(([id,l,n,h,i])=>`<button class="kpi${h&&n?' hot'+(h===1?' w':''):''}" data-kpi="${id}" aria-pressed="${kf===id}"><b>${n}</b><span>${l}</span><i data-lucide="${i}"></i></button>`).join('')}
 const glv=d=>d.golive||d.prazo||null;
 /* faixa de sincronização: verde normal, amarela se passou de 2h em horário útil, vermelha se a última mensagem foi falha */
 function faixa(){const e=$('#sync');if(!LOG.length){e.textContent='Ainda não há registro de sincronização com o sistema.';e.className='sync am';return}
@@ -244,10 +162,10 @@ function resumo(base){const gp=$('#fgp').value,ger=$('#fger').value;
  const bAm=gp?base.filter(([d])=>d.gp===gp):base,semN=cnt(bAm.filter(([d])=>!d.gerente));
  const tab=(val,label,[n,l])=>`<button class="tab" role="tab" data-cger="${esc(val)}" aria-selected="${ger===val}">${esc(label)} <b>${n}</b>${l?`<i>${l} atras.</i>`:''}</button>`;
  $('#tabs').innerHTML=tab('','Todos os gerentes',cnt(bAm))+AMS().map(g=>tab(g,g,cnt(bAm.filter(([d])=>d.gerente===g)))).join('')+(semN[0]?tab('__sem','Sem gerente',semN):'')}
-function row(d,f){const p=Math.min(f.pct,1)*100,col=f.pct>=1?'var(--acc)':f.pct>=.9?'var(--warn)':'var(--ok)',t=today(),g=glv(d),dg=g?days(t,g):null;
-  const tg=[!f.done&&g&&dg>=0&&dg<=30&&`<span class="tag t-gl">Go-live em ${dg}d</span>`,f.late&&`<span class="tag t-late">Atrasada ${days(d.prazo,t)}d</span>`,f.pct>=1&&'<span class="tag t-h">Horas estouradas</span>',f.pct>=.9&&f.pct<1&&'<span class="tag t-h">Horas ≥ 90%</span>',f.rep&&'<span class="tag t-rep">Report pendente</span>',f.escN&&`<span class="tag t-esc">${f.escN} escopo em análise</span>`,(()=>{const ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado');return ab.length?`<span class="tag t-rep" style="border-color:var(--line);color:var(--mut)">${ab.length} chamado${ab.length>1?'s':''} em aberto</span>`:''})()].filter(Boolean).join('');
+function row(d,f){const p=Math.min(f.pct,1)*100,col=f.pct>=1?'var(--crit)':f.pct>=.9?'var(--warn)':'var(--brand)',t=today(),g=glv(d),dg=g?days(t,g):null;
+  const tg=[!f.done&&g&&dg>=0&&dg<=30&&`<span class="tag t-gl">Go-live em ${dg}d</span>`,f.late&&`<span class="tag t-late">Atrasada ${days(d.prazo,t)}d</span>`,f.pct>=1&&'<span class="tag t-h">Horas estouradas</span>',f.pct>=.9&&f.pct<1&&'<span class="tag t-h">Horas ≥ 90%</span>',f.rep&&'<span class="tag t-rep">Report pendente</span>',f.escN&&`<span class="tag t-esc">${f.escN} escopo em análise</span>`,(()=>{const ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado');return ab.length?`<span class="tag t-neu">${ab.length} chamado${ab.length>1?'s':''} em aberto</span>`:''})()].filter(Boolean).join('');
   return`<button class="row" data-id="${esc(d.id)}"><div><h3>${esc(d.cliente)}</h3><div class="sub">${esc(d.proposta||'')}${d.bancada?' · '+esc(d.bancada):''}</div>${tg?`<div class="tags">${tg}</div>`:''}</div>
-  <div><span class="lbl">Status</span><span class="pill">${esc(d.status)}</span></div>
+  <div><span class="lbl">Status</span><span class="pill ${stCls(d.status)}">${esc(d.status)}</span></div>
   <div><span class="lbl">Go-live</span><span class="num">${fmt(g)}</span><div class="sub">GP ${esc(d.gp||'—')}${d.golive&&d.prazo&&d.prazo!==d.golive?' · prazo '+fmt(d.prazo):''}</div></div>
   <div><span class="lbl">Horas</span><span class="num">${f.cons} / ${f.est||'—'} h</span><div class="meter"><i style="width:${p}%;background:${col}"></i></div></div>
   <div><span class="lbl">Consultoria</span>${d.consultoria?esc(d.consultor||'A alocar'):'<span class="sub">Não precisa</span>'}<div class="sub">AM ${esc(d.gerente||'—')}</div></div></button>`}
@@ -257,19 +175,22 @@ function render(){kpis();const q=$('#q').value.trim().toLowerCase(),gp=$('#fgp')
  const L=ordem(base.filter(([d])=>(!gp||d.gp===gp)&&amOk(d,ger)));
  const nl=L.filter(x=>x[1].late).length,tl=ger?(ger==='__sem'?'Projetos sem gerente de contas':'Projetos de '+ger):'Todos os projetos';
  const head=`<div class="tabh"><h2>${esc(tl)}</h2><span>${L.length} projeto${L.length===1?'':'s'}${gp?' · GP '+esc(gp):''}${nl?` · ${nl} atrasado${nl>1?'s':''}`:''}</span></div>`;
- if(!L.length){$('#list').innerHTML=`<div class="empty">${D.length?'Nenhuma demanda com esses filtros.':'Nenhuma demanda cadastrada ainda.'+(ed()?' Clique em <b>+ Nova demanda</b>.':'')}</div>`;return}
- if(!grp){$('#list').innerHTML=head+L.map(([d,f])=>row(d,f)).join('');return}
+ $('#listh').innerHTML=head;const th='<div class="thead"><span>Cliente e proposta</span><span>Status</span><span>Go-live</span><span>Horas</span><span>Consultoria</span></div>';
+ if(!L.length){$('#list').innerHTML=`<div class="empty"><i data-lucide="inbox"></i>${D.length?'Nenhuma demanda com esses filtros.':'Nenhuma demanda cadastrada ainda.'+(ed()?' Clique em <b>Nova demanda</b>.':'')}</div>`;ic();return}
+ if(!grp){$('#list').innerHTML=th+L.map(([d,f])=>row(d,f)).join('');ic();return}
  const G=new Map();for(const x of L){const k=x[0][grp]||(grp==='gp'?'Sem GP':'Sem gerente de contas');if(!G.has(k))G.set(k,[]);G.get(k).push(x)}
  const keys=[...G.keys()].sort((a,b)=>G.get(b).length-G.get(a).length);
- $('#list').innerHTML=head+keys.map(k=>{const it=G.get(k),lt=it.filter(x=>x[1].late).length;return`<div class="grp"><h2>${esc(k)}</h2><span>${it.length} projeto${it.length>1?'s':''}${lt?` · ${lt} atrasado${lt>1?'s':''}`:''}</span></div>`+it.map(([d,f])=>row(d,f)).join('')}).join('')}
+ $('#list').innerHTML=th+keys.map(k=>{const it=G.get(k),lt=it.filter(x=>x[1].late).length;return`<div class="grp"><h2>${esc(k)}</h2><span>${it.length} projeto${it.length>1?'s':''}${lt?` · ${lt} atrasado${lt>1?'s':''}`:''}</span></div>`+it.map(([d,f])=>row(d,f)).join('')}).join('');ic()}
 
 /* ---------- ficha do projeto ---------- */
-function panel(d){cur=d;const isNew=!d.id,f=isNew?{}:fl(d),ix=FLOW.indexOf(d.status||'Recebida'),dis=ed()?'':' disabled';
+function panel(d){if(!cur||cur.id!==d.id)ptab='resumo';cur=d;const isNew=!d.id,f=isNew?{}:fl(d),ix=FLOW.indexOf(d.status||'Recebida'),dis=ed()?'':' disabled';
  const reps=R.filter(r=>r.demanda_id===d.id).sort((a,b)=>(b.data+b.criado_em).localeCompare(a.data+a.criado_em));
  const escs=E.filter(e=>e.demanda_id===d.id).sort((a,b)=>b.data.localeCompare(a.data));
  const fld=(k,l,t='text')=>`<label>${l}<input data-k="${k}" type="${t}" value="${esc(d[k]??'')}"${t==='number'?' min="0" step="0.5"':''}${dis}></label>`;
- $('#pan').innerHTML=`<div class="ph"><div><div class="sub">${isNew?'Nova demanda':'Ficha do projeto'}</div><h2>${esc(d.cliente||'Nova demanda')}</h2>${d.codigo?`<div class="sub">Sistema: projeto ${esc(d.codigo)}${d.status_sistema?' · '+esc(d.status_sistema):''}${d.golive?' · go-live '+fmt(d.golive):''}${d.sincronizado_em?' · sincronizado em '+new Date(d.sincronizado_em).toLocaleDateString('pt-BR'):''}</div>`:''}${d.atualizado_por?`<div class="sub">Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} por ${esc(nome(d.atualizado_por))}</div>`:''}</div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+ $('#pan').innerHTML=`<div class="ph"><div><div class="sub">${isNew?'Nova demanda':'Ficha do projeto'}</div><h2>${esc(d.cliente||'Nova demanda')}</h2>${d.codigo?`<div class="sub">Sistema: projeto ${esc(d.codigo)}${d.status_sistema?' · '+esc(d.status_sistema):''}${d.golive?' · go-live '+fmt(d.golive):''}${d.sincronizado_em?' · sincronizado em '+new Date(d.sincronizado_em).toLocaleDateString('pt-BR'):''}</div>`:''}${d.atualizado_por?`<div class="sub">Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} por ${esc(nome(d.atualizado_por))}</div>`:''}</div><button class="x" data-a="close" aria-label="Fechar"><i data-lucide="x"></i></button></div>
  ${d.status==='Pausada'?'<div class="steps"><span class="c">Pausada</span></div>':`<div class="steps">${FLOW.map((s,i)=>`<span class="${i<ix?'d':i===ix?'c':''}">${esc(s)}</span>`).join('')}</div>`}
+ ${isNew?'':(()=>{const ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado').length,pt=[['resumo','Resumo',0],['mov','Movimentos',reps.length],['esc','Escopo',escs.length],['cha','Chamados',ab]];return`<div class="ptabs" role="tablist">${pt.map(([k,l,n])=>`<button class="tab" role="tab" data-ptab="${k}" aria-selected="${ptab===k}">${l}${n?` <b>${n}</b>`:''}</button>`).join('')}</div>`})()}
+ <div class="psec${isNew||ptab==='resumo'?' on':''}" data-p="resumo">
  ${isNew?'':resumoProj(d,f)}
  <div class="grid">${fld('cliente','Cliente')}${fld('proposta','Proposta')}
  <label>Status<select data-k="status"${dis}>${opts(ST,d.status||'Recebida')}</select></label>${fld('bancada','Bancada responsável')}
@@ -280,15 +201,15 @@ function panel(d){cur=d;const isNew=!d.id,f=isNew?{}:fl(d),ix=FLOW.indexOf(d.sta
  <label class="chk"><input type="checkbox" data-k="consultoria"${d.consultoria?' checked':''}${dis}> Precisa de consultoria</label>${fld('consultor','Consultor alocado')}
  ${fld('horas_est','Horas da proposta','number')}${fld('horas_cons','Horas consumidas','number')}
  <label class="full">Observações<textarea data-k="obs"${dis}>${esc(d.obs??'')}</textarea></label></div>
- <div class="acts">${ed()?'<button class="pri" data-a="save">Salvar</button>':''}${isNew?'':'<button data-a="copy">Copiar status report</button>'}${!isNew&&ed()?'<button class="danger" data-a="del">Excluir</button>':''}</div>
- ${isNew?'':`<div class="sec"><h3>Status report e movimentos</h3><div class="sub" style="margin-bottom:8px">${f.lr?`Último report: ${fmt(f.lr)}${f.rep?' · <b style="color:var(--acc)">atualizar esta semana</b>':''}`:'Nenhum report registrado.'}</div>
+ <div class="acts">${ed()?'<button class="pri" data-a="save">Salvar</button>':''}${isNew?'':'<button data-a="copy">Copiar status report</button>'}${!isNew&&ed()?'<button class="danger" data-a="del">Excluir</button>':''}</div></div>
+ ${isNew?'':`<div class="psec${ptab==='mov'?' on':''}" data-p="mov"><div class="sec"><h3>Status report e movimentos</h3><div class="sub" style="margin-bottom:8px">${f.lr?`Último report: ${fmt(f.lr)}${f.rep?' · <b style="color:var(--crit)">atualizar esta semana</b>':''}`:'Nenhum report registrado.'}</div>
  ${reps.map(r=>`<div class="ent"><div class="m"><span>${fmt(r.data)}${+r.horas?` · +${esc(r.horas)} h`:''} · ${esc(nome(r.autor))}</span>${ed()?`<button class="mini danger" data-delmov="${esc(r.id)}">Remover</button>`:''}</div><p>${esc(r.texto)}</p></div>`).join('')}
- ${ed()?`<div class="add"><input type="date" id="rd" value="${today()}" aria-label="Data"><input id="rt" placeholder="O que andou no projeto?" aria-label="Movimento"><input id="rh" type="number" min="0" step="0.5" placeholder="Horas" aria-label="Horas consumidas"><button data-a="rep">Registrar</button></div>`:''}</div>
- ${secChamados(d)}
- <div class="sec"><h3>Solicitações do cliente × escopo</h3>
+ ${ed()?`<div class="add"><input type="date" id="rd" value="${today()}" aria-label="Data"><input id="rt" placeholder="O que andou no projeto?" aria-label="Movimento"><input id="rh" type="number" min="0" step="0.5" placeholder="Horas" aria-label="Horas consumidas"><button data-a="rep">Registrar</button></div>`:''}</div></div>
+ <div class="psec${ptab==='cha'?' on':''}" data-p="cha">${secChamados(d)}</div>
+ <div class="psec${ptab==='esc'?' on':''}" data-p="esc"><div class="sec"><h3>Solicitações do cliente × escopo</h3>
  ${escs.map(e=>`<div class="ent"><div class="m"><span>${fmt(e.data)} · ${esc(nome(e.autor))}</span><select class="mini" data-dec="${esc(e.id)}"${dis}>${opts(DEC,e.decisao)}</select></div><p>${esc(e.texto)}</p></div>`).join('')||'<div class="sub">Nenhuma solicitação extra registrada.</div>'}
- ${ed()?`<div class="add add2"><input id="et" placeholder="Nova solicitação do cliente" aria-label="Solicitação"><select id="ed" aria-label="Decisão">${opts(DEC,'Em análise')}</select><button data-a="esc">Registrar</button></div>`:''}</div>`}`;
- $('#ov').classList.add('on')}
+ ${ed()?`<div class="add add2"><input id="et" placeholder="Nova solicitação do cliente" aria-label="Solicitação"><select id="ed" aria-label="Decisão">${opts(DEC,'Em análise')}</select><button data-a="esc">Registrar</button></div>`:''}</div></div>`}`;
+ $('#ov').classList.add('on');ic()}
 
 function resumoProj(d,f){const t=today(),g=glv(d),dg=g?days(t,g):null,ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado');
  const last=R.filter(r=>r.demanda_id===d.id).sort((a,b)=>(b.data+b.criado_em).localeCompare(a.data+a.criado_em))[0];
@@ -304,7 +225,7 @@ function resumoProj(d,f){const t=today(),g=glv(d),dg=g?days(t,g):null,ab=chamado
 function chCard(c){const st=c.com_quem==='Encerrado'?`Chamado encerrado${c.data_enc?' em '+fmt(c.data_enc):''}`:c.situacao;
  const info=[c.data_abre&&'Aberto em '+fmt(c.data_abre),c.area,c.responsavel&&'Resp.: '+c.responsavel,c.com_quem!=='Encerrado'&&c.data_ult_ret&&'Último retorno '+fmt(c.data_ult_ret),c.com_quem!=='Encerrado'&&c.data_prev&&'Previsão '+fmt(c.data_prev)].filter(Boolean).map(esc).join(' · ');
  return`<div class="ch"><h4>#${esc(c.chamado)} · ${esc(c.titulo||'')}${c.cit?'<span class="pin">citado neste projeto</span>':''}</h4><span class="who w-${esc(c.com_quem)}">${c.com_quem==='Encerrado'?'Encerrado':c.com_quem==='Cliente'?'Com o cliente':'Com a Agrosys'}</span>
- <div class="st"><b>${esc(st)}</b>${c.detalhe?' · <span style="color:var(--acc)">'+esc(c.detalhe)+'</span>':''}</div><div class="sub">${info}</div></div>`}
+ <div class="st"><b>${esc(st)}</b>${c.detalhe?' · <span style="color:var(--crit)">'+esc(c.detalhe)+'</span>':''}</div><div class="sub">${info}</div></div>`}
 function secChamados(d){const L=chamadosDe(d);if(!d.cliente_id)return`<div class="sec"><h3>Chamados</h3><div class="sub">Este projeto não veio do sistema, então não há cliente vinculado para buscar chamados.</div></div>`;
  const srt=(a,b)=>(b.cit-a.cit)||String(b.data_abre||'').localeCompare(String(a.data_abre||''));
  const ab=L.filter(c=>c.com_quem!=='Encerrado').sort(srt),en=L.filter(c=>c.com_quem==='Encerrado').sort(srt);
@@ -316,11 +237,11 @@ function secChamados(d){const L=chamadosDe(d);if(!d.cliente_id)return`<div class
  ${!ab.length?'<div class="sub">Nenhum chamado em aberto para este cliente.</div>':''}
  ${en.length?`<details><summary>Ver ${en.length} chamado${en.length>1?'s':''} encerrado${en.length>1?'s':''}</summary>${en.map(chCard).join('')}</details>`:''}</div>`}
 function equipe(){cur={equipe:1};
- $('#pan').innerHTML=`<div class="ph"><div><div class="sub">Somente administradores</div><h2>Equipe e acessos</h2></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+ $('#pan').innerHTML=`<div class="ph"><div><div class="sub">Somente administradores</div><h2>Equipe e acessos</h2></div><button class="x" data-a="close" aria-label="Fechar"><i data-lucide="x"></i></button></div>
  <p class="sub">Libere o e-mail aqui. Depois a pessoa abre o site, clica em "Primeiro acesso" e cria a própria senha.</p>
- ${M.map(m=>`<div class="ent"><div class="m"><span><b style="color:var(--ink)">${esc(m.nome||'—')}</b> · ${esc(m.email)}</span><span><select class="mini" data-pap="${esc(m.email)}"${m.email===me.email?' disabled':''}>${Object.entries(PAP).map(([k,v])=>`<option value="${k}"${k===m.papel?' selected':''}>${v}</option>`).join('')}</select> ${m.email===me.email?'':`<button class="mini danger" data-delm="${esc(m.email)}">Remover</button>`}</span></div></div>`).join('')}
+ ${M.map(m=>`<div class="ent"><div class="m"><span><b style="color:var(--text)">${esc(m.nome||'—')}</b> · ${esc(m.email)}</span><span><select class="mini" data-pap="${esc(m.email)}"${m.email===me.email?' disabled':''}>${Object.entries(PAP).map(([k,v])=>`<option value="${k}"${k===m.papel?' selected':''}>${v}</option>`).join('')}</select> ${m.email===me.email?'':`<button class="mini danger" data-delm="${esc(m.email)}">Remover</button>`}</span></div></div>`).join('')}
  <div class="add add3"><input id="me" type="email" placeholder="email@aliare.co" aria-label="E-mail"><input id="mn" placeholder="Nome" aria-label="Nome"><select id="mp" aria-label="Papel"><option value="editor">Editor</option><option value="leitor" selected>Somente leitura</option><option value="admin">Administrador</option></select><button data-a="addm">Liberar</button></div>`;
- $('#ov').classList.add('on')}
+ $('#ov').classList.add('on');ic()}
 
 
 /* ---------- importação manual dos extratos (a regra fica no banco) ---------- */
@@ -328,11 +249,11 @@ const TIPOS=[['projetos',h=>h.includes('id_projeto')&&h.includes('descricao_proj
 const NOMES={projetos:'Projetos',alocacoes:'Alocações',chamados:'Chamados',clientes:'Clientes',usuarios:'Usuários'};
 async function lerArquivo(f){const buf=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
 function importar(){cur={imp:1};
- $('#pan').innerHTML=`<div class="ph"><div><div class="sub">Atualização manual</div><h2>Importar extratos do sistema</h2></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+ $('#pan').innerHTML=`<div class="ph"><div><div class="sub">Atualização manual</div><h2>Importar extratos do sistema</h2></div><button class="x" data-a="close" aria-label="Fechar"><i data-lucide="x"></i></button></div>
  <p>A atualização já acontece sozinha a cada 30 minutos. Use esta opção só se quiser forçar uma atualização agora: baixe no sistema de chamados os extratos (<b>Projetos</b>, <b>Alocações</b>, <b>Chamados</b>, <b>Clientes</b> e <b>Usuários</b>) e selecione os arquivos aqui.</p>
  <p class="sub">Os arquivos passam pela mesma regra da atualização automática. O status e o prazo que você ajustou não são alterados.</p>
  <input type="file" id="impf" accept=".csv,text/csv" multiple aria-label="Arquivos de extrato"><div id="impr" style="margin-top:16px"></div>`;
- $('#ov').classList.add('on')}
+ $('#ov').classList.add('on');ic()}
 async function impFiles(files){const r=$('#impr'),lidos=[],linhas=[];r.innerHTML='<div class="msg">Lendo os arquivos…</div>';
  for(const f of files){const t=await lerArquivo(f),h=(t.split(/\r?\n/)[0]||'').split(';').map(x=>x.trim());const tp=TIPOS.find(([,ok])=>ok(h));
   if(!tp){linhas.push(`${esc(f.name)}: não reconheci este arquivo`);continue}
@@ -352,6 +273,9 @@ function report(d){const f=fl(d),t=today(),rs=R.filter(r=>r.demanda_id===d.id).s
  return[`STATUS REPORT · ${d.cliente} · ${fmt(t)}`,`Proposta: ${d.proposta||'—'}`,`Status: ${d.status}`,`Prazo: ${fmt(d.prazo)}${f.late?` (atrasado ${days(d.prazo,t)} dias)`:''}`,d.dev?`Desenvolvimento: sim · prazo de produto ${fmt(d.prazo_produto)}`:'Desenvolvimento: não',`Consultoria: ${d.consultoria?(d.consultor||'a alocar'):'não'}`,`Horas: ${f.cons} de ${f.est||'—'} h (${f.est?Math.round(f.pct*100):0}%)`,'','Movimentos recentes:',...(rs.length?rs.map(r=>`- ${fmt(r.data)}: ${r.texto}`):['- sem registros']),...(es.length?['','Solicitações do cliente:',...es.map(e=>`- ${e.texto} → ${e.decisao}`)]:[])].join('\n')}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.ptab){ptab=b.dataset.ptab;document.querySelectorAll('#pan [data-ptab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.ptab===ptab));document.querySelectorAll('#pan .psec').forEach(x=>x.classList.toggle('on',x.dataset.p===ptab));return}
+ if(b.id==='bTema'){const r=document.documentElement,atual=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),nv=atual==='dark'?'light':'dark';r.dataset.theme=nv;try{localStorage.setItem('pf-tema',nv)}catch(e){}return}
+ if(b.id==='bMini'){const a=$('#vApp');a.classList.toggle('mini');try{localStorage.setItem('pf-mini',a.classList.contains('mini')?'1':'')}catch(e){}return}
  if(b.dataset.cgp!==undefined){$('#fgp').value=$('#fgp').value===b.dataset.cgp?'':b.dataset.cgp;render();return}
  if(b.dataset.cger!==undefined){if(![...$('#fger').options].some(o=>o.value===b.dataset.cger))$('#fger').add(new Option(b.dataset.cger,b.dataset.cger));$('#fger').value=b.dataset.cger;try{history.replaceState(null,'',b.dataset.cger?'#am-'+encodeURIComponent(b.dataset.cger==='__sem'?'sem-gerente':b.dataset.cger.toLowerCase()):location.pathname)}catch(e){}render();return}
  if(b.dataset.kpi!==undefined){kf=kf===b.dataset.kpi?'':b.dataset.kpi;render();return}
