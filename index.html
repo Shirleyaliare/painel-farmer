@@ -47,6 +47,7 @@
     <header class="topbar">
       <h1>Demandas</h1>
       <span id="sync" class="sync" role="status"></span>
+      <button class="mini hide" id="bAtu" title="Buscar agora os dados do sistema de chamados"><i data-lucide="refresh-cw"></i>Atualizar agora</button>
       <span class="grow"></span>
       <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Buscar cliente, proposta, consultor…" aria-label="Buscar"></label>
     </header>
@@ -114,7 +115,7 @@ async function enter(s){if(me&&me.email===s.user.email.toLowerCase())return;
  if(!data){lmsg('Seu e-mail ainda não foi liberado. Peça acesso à Shirley e tente de novo.');await sb.auth.signOut();return}
  me=data;$('#vLogin').classList.add('hide');$('#vApp').classList.remove('hide');
  $('#who').textContent=`Olá, ${(me.nome||me.email).split(' ')[0]}. Aqui estão as demandas da carteira Farmer.`;$('#avatar').textContent=iniciais(me.nome||me.email);$('#meNome').textContent=me.nome||me.email;$('#mePapel').textContent=PAP[me.papel];
- $('#bEquipe').classList.toggle('hide',me.papel!=='admin');$('#bImp').classList.toggle('hide',!ed());$('#novo').classList.toggle('hide',!ed());
+ $('#bEquipe').classList.toggle('hide',me.papel!=='admin');$('#bImp').classList.toggle('hide',!ed());$('#bAtu').classList.toggle('hide',!ed());$('#novo').classList.toggle('hide',!ed());
  await load();
  live=sb.channel('painel').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(live.t);live.t=setTimeout(load,400)}).subscribe()}
 
@@ -268,6 +269,17 @@ async function impFiles(files){const r=$('#impr'),lidos=[],linhas=[];r.innerHTML
  const ap=await sb.rpc('importar_aplicar',{p_nomes:lidos});
  r.innerHTML=`<div class="msg">${linhas.join('<br>')}<br><b>${ap.error?'Erro ao aplicar: '+esc(ap.error.message):esc(String(ap.data).replace(/ \(extratos lidos:.*\)/,''))}</b></div>`;
  if(!ap.error){toast('Extratos importados');load()}}
+async function atualizarAgora(b){if(b.disabled)return;b.disabled=true;const tx=b.lastChild,orig=tx.textContent;
+ const fim=(t,erro)=>{b.disabled=false;tx.textContent=orig;toast(t);if(!erro)load()};
+ const r=await sb.rpc('atualizar_agora');
+ if(r.error){fim(/function|não existe|does not exist|schema cache/i.test(r.error.message)?'O botão ainda não foi ativado no banco: rode a atualização 20261218150000 no Supabase.':'Não foi possível atualizar: '+r.error.message,true);return}
+ tx.textContent='Buscando no sistema…';let ult='';
+ for(let i=0;i<12;i++){await new Promise(z=>setTimeout(z,15000));
+  const p=await sb.rpc('processar_agora');if(p.error){fim('Erro ao aplicar: '+p.error.message,true);return}
+  if(p.data&&p.data.mensagem&&!/^Nada novo/.test(p.data.mensagem))ult=p.data.mensagem;
+  tx.textContent=`Aplicando… ${p.data&&p.data.pendentes?p.data.pendentes+' extrato(s) a caminho':''}`.trim();
+  if(p.data&&p.data.pendentes===0){fim(ult?ult.replace(/ \(extratos lidos:.*\)/,''):'Atualizado: nada mudou no sistema.');return}}
+ fim('O sistema demorou para responder. A atualização automática termina o trabalho em alguns minutos.')}
 const close=()=>{$('#ov').classList.remove('on');cur=null};
 function form(){const o={};document.querySelectorAll('#pan [data-k]').forEach(i=>{const k=i.dataset.k;o[k]=i.type==='checkbox'?i.checked:i.type==='number'?(+i.value||0):(i.value.trim()||null)});return o}
 const ok=(r,t)=>{if(r.error){toast('Não foi possível salvar: '+r.error.message);return false}if(t)toast(t);return true};
@@ -284,6 +296,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(b.classList.contains('row')){const d=D.find(x=>x.id===b.dataset.id);if(d)panel(d);return}
  if(b.id==='novo'){panel({status:'Recebida',entrada:today(),gp:'Shirley'});return}
  if(b.id==='bEquipe'){equipe();return}
+ if(b.id==='bAtu'){atualizarAgora(b);return}
  if(b.id==='bImp'){importar();return}
  if(b.dataset.delmov){if(ok(await sb.from('movimentos').delete().eq('id',b.dataset.delmov),'Movimento removido'))load();return}
  if(b.dataset.delm){if(b.dataset.sure){if(ok(await sb.from('membros').delete().eq('email',b.dataset.delm),'Acesso removido'))load()}else{b.dataset.sure=1;b.textContent='Confirmar'}return}
