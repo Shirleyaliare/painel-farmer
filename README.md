@@ -18,6 +18,14 @@ Painel de demandas da carteira Farmer (base instalada) da Agrosys.
 
 Os endereços reais dos extratores (com as chaves de acesso) ficam **só no banco**, na tabela privada `integracao_fontes`. Nunca coloque chaves, senhas ou endereços com chave neste repositório: ele é público.
 
+## Telas
+
+- **Visão geral** (`#visao`): indicadores consolidados das duas carteiras, com filtros por GP, gerente de conta, consultor, cliente, etapa, risco e período; gargalos (projetos por etapa e tempo médio na etapa) e pontos de atenção (análise vencida, go-live vencido, sem atualização há mais de 7 dias, bloqueios).
+- **Projetos – Shirley** (`#shirley`) e **Projetos – Rafael** (`#rafael`): Kanban com 11 etapas, arrastar e soltar (SortableJS), semáforo de criticidade clicável e filtros próprios de cada carteira. A carteira é definida pelo campo `gp` do projeto. Também há o modo Lista.
+- Ficha do projeto (painel lateral): Resumo (todos os campos editáveis), Movimentos, Escopo, Chamados e Histórico (`demandas_hist`).
+
+Campos do Kanban em `demandas`: `etapa`, `ordem`, `semaforo`, `pendencia`, `prox_resp`, `prox_analise`, `perc_conclusao`, `etapa_desde`, `concluido_em`. Go-live e consultor editados no painel não são sobrescritos pela integração (`golive_sistema` e `consultor_sistema` guardam o que veio do sistema).
+
 ## Atualização dos dados
 
 - A cada 30 minutos, em dias úteis das 7h às 20h (Brasília), o Supabase busca os extratos de projetos, alocações, clientes, usuários e chamados (`integracao_disparar`) e, 5 minutos depois, aplica no painel (`integracao_processar` → `integracao_aplicar`).
