@@ -379,7 +379,7 @@ async function moveCard(ev){const id=ev.item.dataset.id,d=D.find(x=>x.id===id);i
  if(de==='Concluído'&&para!=='Concluído'&&d.status==='Concluída')up.status='Em execução';
  Object.assign(d,up);board();
  const r=await sb.from('demandas').update(up).eq('id',id);
- if(r.error){toast('Não foi possível mover: '+r.error.message);load()}else if(para!==de)toast(`${d.cliente} → ${para}`)}
+ if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível mover: '+r.error.message);load()}else if(para!==de)toast(`${d.cliente} → ${para}`)}
 function abreSem(b){fechaSem();const id=b.dataset.sem,r=b.getBoundingClientRect(),m=document.createElement('div');m.id='semMenu';m.className='semmenu';m.setAttribute('role','menu');
  m.innerHTML=Object.entries(SEM).map(([k,v])=>`<button role="menuitem" data-semid="${esc(id)}" data-semopt="${k}">${v[0]} ${v[1]}</button>`).join('');
  document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.min(r.left,innerWidth-w-8)+'px';m.style.top=(r.bottom+h+8>innerHeight?r.top-h-4:r.bottom+4)+'px'}
@@ -387,7 +387,7 @@ function fechaSem(){const m=$('#semMenu');if(m)m.remove()}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#semMenu,[data-sem]'))fechaSem()});
 async function escolheSem(id,v){fechaSem();const d=D.find(x=>x.id===id);if(!d||d.semaforo===v)return;d.semaforo=v;vista();
  const r=await sb.from('demandas').update({semaforo:v,atualizado_em:new Date().toISOString(),atualizado_por:me.email}).eq('id',id);
- if(r.error){toast('Não foi possível salvar: '+r.error.message);load()}else toast(`Semáforo: ${SEM[v][1]}`)}
+ if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível salvar: '+r.error.message);load()}else toast(`Semáforo: ${SEM[v][1]}`)}
 document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.kcard');if(c&&e.key==='Enter'){const d=D.find(x=>x.id===c.dataset.id);if(d)panel(d)}});
 document.addEventListener('click',e=>{const c=e.target.closest('.kcard');if(!c||e.target.closest('button'))return;const d=D.find(x=>x.id===c.dataset.id);if(d)panel(d)});
 const VF={gp:'',am:'',cons:'',cli:'',et:'',sem:'',mes:today().slice(0,7)};
