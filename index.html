@@ -317,7 +317,7 @@ async function atualizarAgora(b){if(b.disabled)return;b.disabled=true;const tx=b
  fim('O sistema demorou para responder. A atualização automática termina o trabalho em alguns minutos.')}
 /* ---------- carteiras: rotas, Visão geral e Kanban ---------- */
 const ETAPA_ROT={'Planejamento':'Agendado Repasse'},etl=e=>ETAPA_ROT[e]||e;
-const ETAPAS=[['Backlog','📥'],['Planejamento','🤝'],['Aguardando agendamento','📅'],['Em implantação','⚙️'],['Aguardando cliente','⏳'],['Aguardando Produto','🛠️'],['Homologação','🧪'],['Go-live','🚀'],['Estabilização','🔍'],['Encerramento','📁'],['Concluído','✅']];
+const ETAPAS=[['Backlog','📥'],['Aguardando agendamento','📅'],['Planejamento','🤝'],['Em implantação','⚙️'],['Aguardando cliente','⏳'],['Aguardando Produto','🛠️'],['Homologação','🧪'],['Go-live','🚀'],['Estabilização','🔍'],['Encerramento','📁'],['Concluído','✅']];
 const SEM={Verde:['🟢','Dentro do planejado'],Amarelo:['🟡','Atenção'],Vermelho:['🔴','Em risco'],Azul:['🔵','Previsto'],Cinza:['⚪','Suspenso']};
 const ST2ET={'Recebida':'Backlog','Análise de desenvolvimento':'Planejamento','Alocação de consultor':'Aguardando agendamento','Aguardando produto':'Aguardando Produto','Em execução':'Em implantação','Pausada':'Aguardando cliente','Concluída':'Concluído'};
 const etapaDe=d=>d.etapa||ST2ET[d.status]||'Backlog';
