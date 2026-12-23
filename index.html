@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css?v=20261218">
-<link rel="stylesheet" href="css/app.css?v=20261222">
+<link rel="stylesheet" href="css/app.css?v=20261222c">
 <script>try{const t=localStorage.getItem('pf-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -118,7 +118,7 @@ const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new 
 const fmt=s=>s?pd(s).toLocaleDateString('pt-BR'):'—';
 const days=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const opts=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)};
+const toast=(t,acao,fn)=>{const e=$('#toast');e.textContent=t;if(acao){const b=document.createElement('button');b.className='tbtn';b.textContent=acao;b.onclick=()=>{e.style.display='none';fn()};e.appendChild(b)}e.style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',acao?7000:3200)};
 const ed=()=>me&&(me.papel==='admin'||me.papel==='editor');
 const nome=email=>{const m=M.find(x=>x.email===email);return m?.nome||email||''};
 
@@ -350,7 +350,7 @@ function itensCarteira(){const gp=ROTAS[R0].gp,q=$('#ks').value.trim().toLowerCa
 function nomeProj(d){return String(d.proposta||'').replace(/^\d+\s*·\s*/,'')}
 function kcard(d){const t=today(),g=glv(d),sm=d.semaforo||'Verde',pa=d.prox_analise,late=g&&g<t&&etapaDe(d)!=='Concluído',paLate=pa&&pa<=t,cod=d.codigo||'—',cons=d.consultor?String(d.consultor).split(',')[0].trim()+(String(d.consultor).includes(',')?' +'+(String(d.consultor).split(',').length-1):''):'—';
  return`<article class="kcard s-${sm}" data-id="${esc(d.id)}" tabindex="0" aria-label="${esc(d.cliente)}">
-  <div class="kc-h"><span class="kc-cod">#${esc(cod)}</span><b>${esc(d.cliente)}</b></div>
+  <div class="kc-h"><span class="kc-cod">#${esc(cod)}</span><b>${esc(d.cliente)}</b>${ed()?`<button class="kmove" data-mover="${esc(d.id)}" title="Mover para outra etapa" aria-label="Mover para outra etapa"><i data-lucide="move-right"></i></button>`:''}</div>
   <div class="kc-n">${esc(nomeProj(d))}</div>
   <button class="sem s-${sm}" data-sem="${esc(d.id)}" ${ed()?'':'disabled'} title="Alterar semáforo">${SEM[sm][0]} ${SEM[sm][1]}</button>
   <dl class="kc-d"><dt>Consultor</dt><dd>${esc(cons)}</dd><dt>Gerente de conta</dt><dd>${esc(d.gerente||'—')}</dd>
@@ -368,8 +368,13 @@ function board(){if(R0==='visao')return;const it=itensCarteira(),conc=$('#kconc'
  $('#board').innerHTML=cols.map(([e,emo])=>{const c=it.filter(d=>etapaDe(d)===e).sort((a,b)=>(a.ordem??0)-(b.ordem??0)||String(a.cliente).localeCompare(String(b.cliente)));const r=c.filter(d=>(d.semaforo||'Verde')==='Vermelho').length;
   return`<section class="kcol" aria-label="${esc(e)}"><header class="kcol-h"><span>${emo}</span><h3>${esc(e)}</h3><b>${c.length}</b>${r?`<i title="Em risco">${r}🔴</i>`:''}</header>
   <div class="kcol-b" data-etapa="${esc(e)}">${c.map(kcard).join('')||''}</div></section>`}).join('');
- if(ed()&&window.Sortable)document.querySelectorAll('.kcol-b').forEach(el=>SORTS.push(Sortable.create(el,{group:'kanban',animation:160,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,scroll:true,bubbleScroll:true,ghostClass:'k-ghost',chosenClass:'k-chosen',dragClass:'k-drag',filter:'.sem',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
-  onStart:()=>{arrastando=true},onEnd:ev=>{arrastando=false;moveCard(ev);if(load.pend){load.pend=0;setTimeout(load,600)}}})));
+ if(ed()&&window.Sortable)document.querySelectorAll('.kcol-b').forEach(el=>SORTS.push(Sortable.create(el,{group:'kanban',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',
+  forceFallback:true,fallbackOnBody:true,fallbackTolerance:3,fallbackClass:'k-drag',ghostClass:'k-ghost',chosenClass:'k-chosen',
+  scroll:true,bubbleScroll:true,scrollSensitivity:150,scrollSpeed:24,emptyInsertThreshold:60,swapThreshold:.6,
+  filter:'.sem,.kmove',preventOnFilter:false,delay:150,delayOnTouchOnly:true,touchStartThreshold:4,
+  onStart:ev=>{arrastando=true;autoRolar();document.body.classList.add('arrastando');ev.from.closest('.kcol').classList.add('alvo')},
+  onMove:ev=>{document.querySelectorAll('.kcol.alvo').forEach(c=>c.classList.remove('alvo'));ev.to.closest('.kcol')?.classList.add('alvo');return true},
+  onEnd:ev=>{arrastando=false;document.body.classList.remove('arrastando');document.querySelectorAll('.kcol.alvo').forEach(c=>c.classList.remove('alvo'));moveCard(ev);if(load.pend){load.pend=0;setTimeout(load,600)}}})));
  ic();barra()}
 /* barra de rolagem fixa no rodapé da tela, sincronizada com o quadro */
 function barra(){const b=$('#board'),tr=$('#ktrack'),th=$('#kthumb'),bar=$('#kbar');if(!b||!tr)return;
@@ -383,21 +388,33 @@ function barra(){const b=$('#board'),tr=$('#ktrack'),th=$('#kthumb'),bar=$('#kba
  th.addEventListener('pointerup',()=>{ini=null;th.classList.remove('on')});
  tr.addEventListener('pointerdown',e=>{if(e.target===th)return;const r=tr.getBoundingClientRect();ir(e.clientX-r.left-th.offsetWidth/2)});
  b.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.target.closest('.kcol-b')){b.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});}
+/* rola o quadro sozinho quando o cartão chega perto das bordas */
+let ptrX=null,ptrY=null;addEventListener('pointermove',e=>{ptrX=e.clientX;ptrY=e.clientY},{passive:true});addEventListener('touchmove',e=>{const t=e.touches[0];if(t){ptrX=t.clientX;ptrY=t.clientY}},{passive:true});
+function autoRolar(){const b=$('#board');const passo=()=>{if(!arrastando)return;const r=b.getBoundingClientRect(),z=Math.min(140,r.width/4);
+ if(ptrX!=null){let v=0;if(ptrX>r.right-z)v=Math.min(1,(ptrX-(r.right-z))/z);else if(ptrX<r.left+z)v=-Math.min(1,((r.left+z)-ptrX)/z);if(v){b.scrollLeft+=v*28;barra()}}
+ requestAnimationFrame(passo)};requestAnimationFrame(passo)}
 async function moveCard(ev){const id=ev.item.dataset.id,d=D.find(x=>x.id===id);if(!d)return;const para=ev.to.dataset.etapa,de=etapaDe(d);
+ if(para===de&&ev.oldIndex===ev.newIndex&&ev.from===ev.to)return;
  const sib=[...ev.to.querySelectorAll('.kcard')],i=sib.indexOf(ev.item),o=x=>{const dd=D.find(y=>y.id===x?.dataset.id);return dd?.ordem??null};
  const p=i>0?o(sib[i-1]):null,n=i<sib.length-1?o(sib[i+1]):null,ordem=p!=null&&n!=null?(p+n)/2:p!=null?p+1000:n!=null?n-1000:1000;
- if(para===de&&ev.oldIndex===ev.newIndex&&ev.from===ev.to)return;
+ salvarMov(d,para,ordem)}
+async function salvarMov(d,para,ordem,semDesfazer){const de=etapaDe(d),antes={etapa:d.etapa||de,ordem:d.ordem,status:d.status};
  const up={etapa:para,ordem,atualizado_em:new Date().toISOString(),atualizado_por:me.email};
  if(para==='Concluído'&&d.status!=='Concluída')up.status='Concluída';
  if(de==='Concluído'&&para!=='Concluído'&&d.status==='Concluída')up.status='Em execução';
  Object.assign(d,up);board();
- const r=await sb.from('demandas').update(up).eq('id',id);
- if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível mover: '+r.error.message);load()}else if(para!==de)toast(`${d.cliente} → ${para}`)}
+ const r=await sb.from('demandas').update(up).eq('id',d.id);
+ if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível mover: '+r.error.message);load();return}
+ if(para!==de&&!semDesfazer)toast(`${d.cliente} → ${para}`,'Desfazer',()=>salvarMov(d,antes.etapa,antes.ordem,true))}
+function abreMover(b){fechaSem();const d=D.find(x=>x.id===b.dataset.mover);if(!d)return;const r=b.getBoundingClientRect(),m=document.createElement('div'),at=etapaDe(d);m.id='semMenu';m.className='semmenu';m.setAttribute('role','menu');
+ m.innerHTML='<div class="mtit">Mover para</div>'+ETAPAS.map(([e,emo])=>`<button role="menuitem" data-moverid="${esc(d.id)}" data-moverpara="${esc(e)}"${e===at?' disabled':''}>${emo} ${esc(e)}${e===at?' <span class="sub">(atual)</span>':''}</button>`).join('');
+ document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-4):r.bottom+4)+'px'}
 function abreSem(b){fechaSem();const id=b.dataset.sem,r=b.getBoundingClientRect(),m=document.createElement('div');m.id='semMenu';m.className='semmenu';m.setAttribute('role','menu');
  m.innerHTML=Object.entries(SEM).map(([k,v])=>`<button role="menuitem" data-semid="${esc(id)}" data-semopt="${k}">${v[0]} ${v[1]}</button>`).join('');
  document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.min(r.left,innerWidth-w-8)+'px';m.style.top=(r.bottom+h+8>innerHeight?r.top-h-4:r.bottom+4)+'px'}
 function fechaSem(){const m=$('#semMenu');if(m)m.remove()}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#semMenu,[data-sem]'))fechaSem()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#semMenu,[data-sem],[data-mover]'))fechaSem()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fechaSem()});
 async function escolheSem(id,v){fechaSem();const d=D.find(x=>x.id===id);if(!d||d.semaforo===v)return;d.semaforo=v;vista();
  const r=await sb.from('demandas').update({semaforo:v,atualizado_em:new Date().toISOString(),atualizado_por:me.email}).eq('id',id);
  if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível salvar: '+r.error.message);load()}else toast(`Semáforo: ${SEM[v][1]}`)}
@@ -457,6 +474,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(b.dataset.rota){location.hash=b.dataset.rota;return}
  if(b.id==='klimpa'){KF.forEach(k=>{if(k==='kconc')$('#'+k).checked=false;else $('#'+k).value=''});salvaFil();board();return}
  if(b.dataset.modo){try{localStorage.setItem('pf-modo',b.dataset.modo)}catch(e){}rota();return}
+ if(b.dataset.moverpara){fechaSem();const d=D.find(x=>x.id===b.dataset.moverid);if(d){const mx=D.filter(x=>x.gp===d.gp&&etapaDe(x)===b.dataset.moverpara).reduce((m,x)=>Math.max(m,x.ordem??0),0);salvarMov(d,b.dataset.moverpara,mx+1000)}return}
+ if(b.dataset.mover){abreMover(b);return}
  if(b.dataset.semopt){escolheSem(b.dataset.semid,b.dataset.semopt);return}
  if(b.dataset.sem){abreSem(b);return}
  if(b.dataset.goto){location.hash=b.dataset.goto;return}
