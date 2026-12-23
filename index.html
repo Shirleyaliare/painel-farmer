@@ -215,12 +215,12 @@ function panel(d){if(!cur||cur.id!==d.id)ptab='resumo';cur=d;const isNew=!d.id,f
  const escs=E.filter(e=>e.demanda_id===d.id).sort((a,b)=>b.data.localeCompare(a.data));
  const fld=(k,l,t='text')=>`<label>${l}<input data-k="${k}" type="${t}" value="${esc(d[k]??'')}"${t==='number'?' min="0" step="0.5"':''}${dis}></label>`;
  $('#pan').innerHTML=`<div class="ph"><div><div class="sub">${isNew?'Nova demanda':'Ficha do projeto'}</div><h2>${esc(d.cliente||'Nova demanda')}</h2>${d.codigo?`<div class="sub">Sistema: projeto ${esc(d.codigo)}${d.status_sistema?' · '+esc(d.status_sistema):''}${d.golive?' · go-live '+fmt(d.golive):''}${d.sincronizado_em?' · sincronizado em '+new Date(d.sincronizado_em).toLocaleDateString('pt-BR'):''}</div>`:''}${d.atualizado_por?`<div class="sub">Atualizado em ${new Date(d.atualizado_em).toLocaleString('pt-BR')} por ${esc(nome(d.atualizado_por))}</div>`:''}</div><button class="x" data-a="close" aria-label="Fechar"><i data-lucide="x"></i></button></div>
- ${(()=>{const et=isNew?'Backlog':etapaDe(d),ie=ETAPAS.findIndex(e=>e[0]===et);return`<div class="steps">${ETAPAS.map(([e,emo],i)=>`<span class="${i<ie?'d':i===ie?'c':''}" title="${esc(e)}">${emo} ${esc(e)}</span>`).join('')}</div>`})()}
+ ${(()=>{const et=isNew?'Backlog':etapaDe(d),ie=ETAPAS.findIndex(e=>e[0]===et);return`<div class="steps">${ETAPAS.map(([e,emo],i)=>`<span class="${i<ie?'d':i===ie?'c':''}" title="${esc(etl(e))}">${emo} ${esc(etl(e))}</span>`).join('')}</div>`})()}
  ${isNew?'':(()=>{const ab=chamadosDe(d).filter(c=>c.com_quem!=='Encerrado').length,pt=[['resumo','Resumo',0],['mov','Movimentos',reps.length],['esc','Escopo',escs.length],['cha','Chamados',ab],['hist','Histórico',0]];return`<div class="ptabs" role="tablist">${pt.map(([k,l,n])=>`<button class="tab" role="tab" data-ptab="${k}" aria-selected="${ptab===k}">${l}${n?` <b>${n}</b>`:''}</button>`).join('')}</div>`})()}
  <div class="psec${isNew||ptab==='resumo'?' on':''}" data-p="resumo">
  ${isNew?'':resumoProj(d,f)}
  <div class="grid">${fld('cliente','Cliente')}${fld('proposta','Proposta')}
- <label>Etapa no quadro<select data-k="etapa"${dis}>${opts(ETAPAS.map(e=>e[0]),d.etapa||etapaDe(d))}</select></label><label>Semáforo<select data-k="semaforo"${dis}>${Object.entries(SEM).map(([k,v])=>`<option value="${k}"${(d.semaforo||'Verde')===k?' selected':''}>${v[0]} · ${v[1]}</option>`).join('')}</select></label>
+ <label>Etapa no quadro<select data-k="etapa"${dis}>${ETAPAS.map(([e])=>`<option value="${esc(e)}"${(d.etapa||etapaDe(d))===e?' selected':''}>${esc(etl(e))}</option>`).join('')}</select></label><label>Semáforo<select data-k="semaforo"${dis}>${Object.entries(SEM).map(([k,v])=>`<option value="${k}"${(d.semaforo||'Verde')===k?' selected':''}>${v[0]} · ${v[1]}</option>`).join('')}</select></label>
  <label class="full">Pendência ou bloqueio<textarea data-k="pendencia" style="min-height:64px"${dis}>${esc(d.pendencia??'')}</textarea></label>
  ${fld('prox_resp','Responsável pela próxima ação')}${fld('prox_analise','Data da próxima análise','date')}
  <label>Status<select data-k="status"${dis}>${opts(ST,d.status||'Recebida')}</select></label>${fld('bancada','Bancada responsável')}
@@ -245,7 +245,7 @@ function panel(d){if(!cur||cur.id!==d.id)ptab='resumo';cur=d;const isNew=!d.id,f
 const CAMPOS={status:'Status',prazo:'Prazo',golive:'Previsão de go-live',horas_cons:'Horas consumidas',gp:'Gerente de projetos',status_sistema:'Status no sistema',etapa:'Etapa',semaforo:'Semáforo'};
 async function historico(id){const r=await sb.from('demandas_hist').select('*').eq('demanda_id',id).order('quando',{ascending:false}).limit(200);const b=$('#histBox');if(!b||!cur||cur.id!==id)return;
  if(r.error){b.textContent='Histórico indisponível: rode a atualização do banco (Etapa 0).';return}
- const v=(c,x)=>x==null||x===''?'—':/prazo|golive/.test(c)?fmt(x):c==='semaforo'&&SEM[x]?SEM[x][0]+' '+SEM[x][1]:x;
+ const v=(c,x)=>x==null||x===''?'—':/prazo|golive/.test(c)?fmt(x):c==='semaforo'&&SEM[x]?SEM[x][0]+' '+SEM[x][1]:c==='etapa'?etl(x):x;
  b.innerHTML=r.data.length?r.data.map(h=>`<div class="ent"><div class="m"><span>${new Date(h.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${esc(nome(h.por)||h.por||'')}</span></div><p><b>${esc(CAMPOS[h.campo]||h.campo)}:</b> ${esc(v(h.campo,h.de))} → <b>${esc(v(h.campo,h.para))}</b></p></div>`).join(''):'Nenhuma alteração registrada ainda.'}
 
 
@@ -254,7 +254,7 @@ function resumoProj(d,f){const t=today(),g=glv(d),dg=g?days(t,g):null,ab=chamado
  const gl=!g?['Sem data','']:f.done?[fmt(g),'concluído']:dg>=0?[fmt(g),`faltam ${dg} dia${dg===1?'':'s'}`]:[fmt(g),`vencido há ${-dg} dia${dg===-1?'':'s'}`];
  const pc=f.est?Math.round(f.pct*100):null;
  return`<div class="sum">
-  <div><small>Etapa</small><b>${esc(etapaDe(d))}</b><span>${SEM[d.semaforo||'Verde'][0]} ${SEM[d.semaforo||'Verde'][1]}${d.status_sistema?' · sistema: '+esc(d.status_sistema):''}</span></div>
+  <div><small>Etapa</small><b>${esc(etl(etapaDe(d)))}</b><span>${SEM[d.semaforo||'Verde'][0]} ${SEM[d.semaforo||'Verde'][1]}${d.status_sistema?' · sistema: '+esc(d.status_sistema):''}</span></div>
   <div class="${!f.done&&g&&dg<0?'bad':''}"><small>Go-live</small><b>${gl[0]}</b><span>${gl[1]}</span></div>
   <div class="${pc>=100?'bad':''}"><small>Horas</small><b>${f.cons} de ${f.est||'—'} h</b><span>${pc===null?'sem horas vendidas':pc+'% consumido'}</span></div>
   <div><small>Chamados do cliente</small><b>${ab.length} em aberto</b><span>${ab.filter(c=>c.com_quem==='Agrosys').length} com a Agrosys · ${ab.filter(c=>c.com_quem==='Cliente').length} com o cliente</span></div>
@@ -316,7 +316,8 @@ async function atualizarAgora(b){if(b.disabled)return;b.disabled=true;const tx=b
   if(p.data&&p.data.pendentes===0){fim(ult?ult.replace(/ \(extratos lidos:.*\)/,''):'Atualizado: nada mudou no sistema.');return}}
  fim('O sistema demorou para responder. A atualização automática termina o trabalho em alguns minutos.')}
 /* ---------- carteiras: rotas, Visão geral e Kanban ---------- */
-const ETAPAS=[['Backlog','📥'],['Planejamento','📋'],['Aguardando agendamento','📅'],['Em implantação','⚙️'],['Aguardando cliente','⏳'],['Aguardando Produto','🛠️'],['Homologação','🧪'],['Go-live','🚀'],['Estabilização','🔍'],['Encerramento','📁'],['Concluído','✅']];
+const ETAPA_ROT={'Planejamento':'Agendado Repasse'},etl=e=>ETAPA_ROT[e]||e;
+const ETAPAS=[['Backlog','📥'],['Planejamento','🤝'],['Aguardando agendamento','📅'],['Em implantação','⚙️'],['Aguardando cliente','⏳'],['Aguardando Produto','🛠️'],['Homologação','🧪'],['Go-live','🚀'],['Estabilização','🔍'],['Encerramento','📁'],['Concluído','✅']];
 const SEM={Verde:['🟢','Dentro do planejado'],Amarelo:['🟡','Atenção'],Vermelho:['🔴','Em risco'],Azul:['🔵','Previsto'],Cinza:['⚪','Suspenso']};
 const ST2ET={'Recebida':'Backlog','Análise de desenvolvimento':'Planejamento','Alocação de consultor':'Aguardando agendamento','Aguardando produto':'Aguardando Produto','Em execução':'Em implantação','Pausada':'Aguardando cliente','Concluída':'Concluído'};
 const etapaDe=d=>d.etapa||ST2ET[d.status]||'Backlog';
@@ -366,7 +367,7 @@ function board(){if(R0==='visao')return;const it=itensCarteira(),conc=$('#kconc'
  $('#kcount').textContent=`${it.length} projeto${it.length===1?'':'s'}`;
  SORTS.forEach(x=>{try{x.destroy()}catch(e){}});SORTS=[];
  $('#board').innerHTML=cols.map(([e,emo])=>{const c=it.filter(d=>etapaDe(d)===e).sort((a,b)=>(a.ordem??0)-(b.ordem??0)||String(a.cliente).localeCompare(String(b.cliente)));const r=c.filter(d=>(d.semaforo||'Verde')==='Vermelho').length;
-  return`<section class="kcol" aria-label="${esc(e)}"><header class="kcol-h"><span>${emo}</span><h3>${esc(e)}</h3><b>${c.length}</b>${r?`<i title="Em risco">${r}🔴</i>`:''}</header>
+  return`<section class="kcol" aria-label="${esc(etl(e))}"><header class="kcol-h"><span>${emo}</span><h3 title="${esc(etl(e))}">${esc(etl(e))}</h3><b>${c.length}</b>${r?`<i title="Em risco">${r}🔴</i>`:''}</header>
   <div class="kcol-b" data-etapa="${esc(e)}">${c.map(kcard).join('')||''}</div></section>`}).join('');
  if(ed()&&window.Sortable)document.querySelectorAll('.kcol-b').forEach(el=>SORTS.push(Sortable.create(el,{group:'kanban',animation:180,easing:'cubic-bezier(.2,.8,.2,1)',
   forceFallback:true,fallbackOnBody:true,fallbackTolerance:3,fallbackClass:'k-drag',ghostClass:'k-ghost',chosenClass:'k-chosen',
@@ -405,9 +406,9 @@ async function salvarMov(d,para,ordem,semDesfazer){const de=etapaDe(d),antes={et
  Object.assign(d,up);board();
  const r=await sb.from('demandas').update(up).eq('id',d.id);
  if(r.error){toast(/schema cache|column/i.test(r.error.message)?'O Kanban ainda não foi ativado no banco: rode o arquivo supabase/atualizar_tudo.sql no Supabase.':'Não foi possível mover: '+r.error.message);load();return}
- if(para!==de&&!semDesfazer)toast(`${d.cliente} → ${para}`,'Desfazer',()=>salvarMov(d,antes.etapa,antes.ordem,true))}
+ if(para!==de&&!semDesfazer)toast(`${d.cliente} → ${etl(para)}`,'Desfazer',()=>salvarMov(d,antes.etapa,antes.ordem,true))}
 function abreMover(b){fechaSem();const d=D.find(x=>x.id===b.dataset.mover);if(!d)return;const r=b.getBoundingClientRect(),m=document.createElement('div'),at=etapaDe(d);m.id='semMenu';m.className='semmenu';m.setAttribute('role','menu');
- m.innerHTML='<div class="mtit">Mover para</div>'+ETAPAS.map(([e,emo])=>`<button role="menuitem" data-moverid="${esc(d.id)}" data-moverpara="${esc(e)}"${e===at?' disabled':''}>${emo} ${esc(e)}${e===at?' <span class="sub">(atual)</span>':''}</button>`).join('');
+ m.innerHTML='<div class="mtit">Mover para</div>'+ETAPAS.map(([e,emo])=>`<button role="menuitem" data-moverid="${esc(d.id)}" data-moverpara="${esc(e)}"${e===at?' disabled':''}>${emo} ${esc(etl(e))}${e===at?' <span class="sub">(atual)</span>':''}</button>`).join('');
  document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-4):r.bottom+4)+'px'}
 function abreSem(b){fechaSem();const id=b.dataset.sem,r=b.getBoundingClientRect(),m=document.createElement('div');m.id='semMenu';m.className='semmenu';m.setAttribute('role','menu');
  m.innerHTML=Object.entries(SEM).map(([k,v])=>`<button role="menuitem" data-semid="${esc(id)}" data-semopt="${k}">${v[0]} ${v[1]}</button>`).join('');
@@ -444,7 +445,7 @@ function visao(){const t=today(),G=['Shirley','Rafael'],mes=VF.mes||t.slice(0,7)
   <div class="smleg">${sm.filter(x=>x[1]).map(([s,v])=>`<span>${SEM[s][0]} ${v}</span>`).join('')}</div></button>`};
  $('#vVisao').innerHTML=`<div class="vfil">
   ${sel('gp','Gerente de projetos',G,VF.gp)}${sel('am','Gerente de conta',D.map(d=>d.gerente),VF.am)}${sel('cons','Consultor',D.flatMap(d=>String(d.consultor||'').split(',').map(x=>x.trim())),VF.cons)}${sel('cli','Cliente',D.map(d=>d.cliente),VF.cli)}
-  <select data-vf="et" aria-label="Etapa"><option value="">Etapa: todas</option>${ETAPAS.map(([e])=>`<option${VF.et===e?' selected':''}>${esc(e)}</option>`).join('')}</select>
+  <select data-vf="et" aria-label="Etapa"><option value="">Etapa: todas</option>${ETAPAS.map(([e])=>`<option value="${esc(e)}"${VF.et===e?' selected':''}>${esc(etl(e))}</option>`).join('')}</select>
   <select data-vf="sem" aria-label="Classificação de risco"><option value="">Risco: todos</option>${Object.entries(SEM).map(([k2,v])=>`<option value="${k2}"${VF.sem===k2?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select>
   <label class="vmes">Período <input type="month" data-vf="mes" value="${esc(mes)}"></label>
   <button class="ghost" data-vlimpa="1"><i data-lucide="filter-x"></i>Limpar</button></div>
@@ -454,7 +455,7 @@ function visao(){const t=today(),G=['Shirley','Rafael'],mes=VF.mes||t.slice(0,7)
   ${k(glMes.length,'Go-lives em '+nomeMes,'rocket')}${k(nE('Estabilização'),'Em estabilização','activity')}${k(concMes.length,'Concluídos em '+nomeMes,'flag','','Projetos movidos para Concluído no período')}</div>
  <div class="vgrid"><div class="gpcs">${G.filter(g=>!VF.gp||VF.gp===g).map(gpCard).join('')}</div>
  <div class="card"><h3><i data-lucide="bar-chart-3"></i>Onde os projetos estão parados</h3><table class="mtx"><thead><tr><th>Etapa</th>${G.map(g=>`<th class="r">${g}</th>`).join('')}<th class="r">Total</th><th class="r" title="Tempo médio na etapa atual">Tempo médio</th></tr></thead><tbody>
- ${ETAPAS.filter(([e])=>e!=='Concluído').map(([e,emo])=>{const c=G.map(g=>A.filter(d=>d.gp===g&&etapaDe(d)===e).length),tt=c.reduce((a,b)=>a+b,0),tm=tempo(e);return`<tr${tt?'':' class="z"'}><td>${emo} ${esc(e)}</td>${c.map((n,i)=>`<td class="r num">${n?`<button class="lnk" data-goto="${G[i].toLowerCase()}">${n}</button>`:'·'}</td>`).join('')}<td class="r num"><b>${tt||'·'}</b></td><td class="r num${tm>30?' badt':tm>14?' wt':''}">${tm==null||!tt?'·':tm+'d'}</td></tr>`}).join('')}
+ ${ETAPAS.filter(([e])=>e!=='Concluído').map(([e,emo])=>{const c=G.map(g=>A.filter(d=>d.gp===g&&etapaDe(d)===e).length),tt=c.reduce((a,b)=>a+b,0),tm=tempo(e);return`<tr${tt?'':' class="z"'}><td>${emo} ${esc(etl(e))}</td>${c.map((n,i)=>`<td class="r num">${n?`<button class="lnk" data-goto="${G[i].toLowerCase()}">${n}</button>`:'·'}</td>`).join('')}<td class="r num"><b>${tt||'·'}</b></td><td class="r num${tm>30?' badt':tm>14?' wt':''}">${tm==null||!tt?'·':tm+'d'}</td></tr>`}).join('')}
  </tbody></table>
  <h3 style="margin-top:var(--s4)"><i data-lucide="traffic-cone"></i>Por classificação de risco</h3><div class="riscos">${Object.entries(SEM).map(([s2,v])=>`<div class="rk s-${s2}"><b class="num">${nS(s2)}</b><span>${v[0]} ${v[1]}</span></div>`).join('')}</div></div></div>
  <h2 class="vtit">Pontos de atenção</h2>
