@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens.css?v=20261218">
-<link rel="stylesheet" href="css/app.css?v=20261221">
+<link rel="stylesheet" href="css/app.css?v=20261222">
 <script>try{const t=localStorage.getItem('pf-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -72,6 +72,7 @@
           <button class="pri" id="novo2"><i data-lucide="plus"></i>Adicionar projeto</button>
         </div>
         <div class="board" id="board"></div>
+        <div class="kbar" id="kbar"><button class="iconbtn" data-kmove="-1" aria-label="Rolar o quadro para a esquerda"><i data-lucide="chevron-left"></i></button><div class="ktrack" id="ktrack" role="scrollbar" aria-controls="board" aria-orientation="horizontal" aria-label="Barra de rolagem do quadro"><div class="kthumb" id="kthumb"></div></div><button class="iconbtn" data-kmove="1" aria-label="Rolar o quadro para a direita"><i data-lucide="chevron-right"></i></button></div>
       </section>
       <section id="vLista" class="hide">
       <div class="kpis" id="kpis"></div>
@@ -328,7 +329,7 @@ function rota(){let r=location.hash.replace('#','');if(!ROTAS[r])r='visao';R0=r;
  $('#ttl').textContent=o.t;document.title=o.t+' · Painel Farmer';
  let modo='quadro';try{modo=localStorage.getItem('pf-modo')||'quadro'}catch(e){}
  $('#vVisao').classList.toggle('hide',r!=='visao');$('#vCart').classList.toggle('hide',r==='visao');$('#vLista').classList.toggle('hide',r==='visao'||modo!=='lista');
- $('#board').classList.toggle('hide',modo!=='quadro');$('#vLista').classList.toggle('carteira',r!=='visao');
+ $('#board').classList.toggle('hide',modo!=='quadro');$('#kbar').classList.toggle('hide',modo!=='quadro');$('#vLista').classList.toggle('carteira',r!=='visao');
  document.querySelectorAll('[data-modo]').forEach(b=>b.setAttribute('aria-selected',b.dataset.modo===modo));
  if(o.gp){$('#fgp').value=o.gp;poeFil(o.gp)}
  document.querySelector('.topbar .search').classList.toggle('hide',!!o.gp&&modo==='quadro');
@@ -369,7 +370,19 @@ function board(){if(R0==='visao')return;const it=itensCarteira(),conc=$('#kconc'
   <div class="kcol-b" data-etapa="${esc(e)}">${c.map(kcard).join('')||''}</div></section>`}).join('');
  if(ed()&&window.Sortable)document.querySelectorAll('.kcol-b').forEach(el=>SORTS.push(Sortable.create(el,{group:'kanban',animation:160,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,scroll:true,bubbleScroll:true,ghostClass:'k-ghost',chosenClass:'k-chosen',dragClass:'k-drag',filter:'.sem',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
   onStart:()=>{arrastando=true},onEnd:ev=>{arrastando=false;moveCard(ev);if(load.pend){load.pend=0;setTimeout(load,600)}}})));
- ic()}
+ ic();barra()}
+/* barra de rolagem fixa no rodapé da tela, sincronizada com o quadro */
+function barra(){const b=$('#board'),tr=$('#ktrack'),th=$('#kthumb'),bar=$('#kbar');if(!b||!tr)return;
+ const max=b.scrollWidth-b.clientWidth;bar.classList.toggle('hide',b.classList.contains('hide')||max<=2);if(max<=2)return;
+ const tw=tr.clientWidth,w=Math.max(48,tw*b.clientWidth/b.scrollWidth);th.style.width=w+'px';th.style.transform=`translateX(${(tw-w)*b.scrollLeft/max}px)`;tr.setAttribute('aria-valuenow',Math.round(100*b.scrollLeft/max))}
+{const b=$('#board'),tr=$('#ktrack'),th=$('#kthumb');let ini=null;
+ b.addEventListener('scroll',barra,{passive:true});addEventListener('resize',barra);
+ const ir=x=>{const tw=tr.clientWidth,w=th.offsetWidth,max=b.scrollWidth-b.clientWidth;b.scrollLeft=Math.max(0,Math.min(1,x/(tw-w)))*max};
+ th.addEventListener('pointerdown',e=>{e.preventDefault();th.setPointerCapture(e.pointerId);ini={x:e.clientX,l:b.scrollLeft};th.classList.add('on')});
+ th.addEventListener('pointermove',e=>{if(!ini)return;const tw=tr.clientWidth,w=th.offsetWidth,max=b.scrollWidth-b.clientWidth;b.scrollLeft=ini.l+(e.clientX-ini.x)*max/Math.max(1,tw-w)});
+ th.addEventListener('pointerup',()=>{ini=null;th.classList.remove('on')});
+ tr.addEventListener('pointerdown',e=>{if(e.target===th)return;const r=tr.getBoundingClientRect();ir(e.clientX-r.left-th.offsetWidth/2)});
+ b.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.target.closest('.kcol-b')){b.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});}
 async function moveCard(ev){const id=ev.item.dataset.id,d=D.find(x=>x.id===id);if(!d)return;const para=ev.to.dataset.etapa,de=etapaDe(d);
  const sib=[...ev.to.querySelectorAll('.kcard')],i=sib.indexOf(ev.item),o=x=>{const dd=D.find(y=>y.id===x?.dataset.id);return dd?.ordem??null};
  const p=i>0?o(sib[i-1]):null,n=i<sib.length-1?o(sib[i+1]):null,ordem=p!=null&&n!=null?(p+n)/2:p!=null?p+1000:n!=null?n-1000:1000;
@@ -440,6 +453,7 @@ function report(d){const f=fl(d),t=today(),rs=R.filter(r=>r.demanda_id===d.id).s
  return[`STATUS REPORT · ${d.cliente} · ${fmt(t)}`,`Proposta: ${d.proposta||'—'}`,`Status: ${d.status}`,`Prazo: ${fmt(d.prazo)}${f.late?` (atrasado ${days(d.prazo,t)} dias)`:''}`,d.dev?`Desenvolvimento: sim · prazo de produto ${fmt(d.prazo_produto)}`:'Desenvolvimento: não',`Consultoria: ${d.consultoria?(d.consultor||'a alocar'):'não'}`,`Horas: ${f.cons} de ${f.est||'—'} h (${f.est?Math.round(f.pct*100):0}%)`,'','Movimentos recentes:',...(rs.length?rs.map(r=>`- ${fmt(r.data)}: ${r.texto}`):['- sem registros']),...(es.length?['','Solicitações do cliente:',...es.map(e=>`- ${e.texto} → ${e.decisao}`)]:[])].join('\n')}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.kmove){const bd=$('#board');bd.scrollBy({left:+b.dataset.kmove*Math.max(300,bd.clientWidth*.8),behavior:'smooth'});return}
  if(b.dataset.rota){location.hash=b.dataset.rota;return}
  if(b.id==='klimpa'){KF.forEach(k=>{if(k==='kconc')$('#'+k).checked=false;else $('#'+k).value=''});salvaFil();board();return}
  if(b.dataset.modo){try{localStorage.setItem('pf-modo',b.dataset.modo)}catch(e){}rota();return}
